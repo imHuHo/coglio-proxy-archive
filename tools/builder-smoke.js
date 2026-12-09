@@ -148,6 +148,28 @@ const blobBytes = b => new Promise(r => { const fr = new w.FileReader(); fr.onlo
     delete w.CPADesigner; XP.fromFile = fromFile0;
   }
 
+  // --- retro comune per tutte le carte ---
+  {
+    const XP = w.CPAProxy, fromFile0 = XP.fromFile, PP = w.CPAPdf || w.CPAPDF;
+    const jp = PP && PP.parseJpeg ? PP.parseJpeg(new Uint8Array(TINY)) : { width: 1, height: 1, bytes: new Uint8Array(TINY), comps: 3 };
+    XP.fromFile = () => Promise.resolve(Object.assign({}, jp, { border: '#202020', custom: true }));
+    ok($('.bd-cb') && /Retro per tutte le carte/.test($('.bd-cb').textContent) && !$('.bd-cbrow'), 'pannello «Retro per tutte le carte»');
+    const pagesBefore = (text().match(/(\d+) pagin[ae]/) || [])[1];
+    const f = new w.File([TINY], 'retro.jpg', { type: 'image/jpeg' });
+    const inp = $('[data-c="bd-cbfile"]'); Object.defineProperty(inp, 'files', { value: [f], configurable: true }); inp.dispatchEvent(new w.Event('change', { bubbles: true }));
+    ok(await waitFor(() => $('.bd-cbrow')), 'retro scelto: anteprima nel pannello');
+    ok($('[data-k="duplex"]').value === 'long', 'il fronte-retro si attiva da solo');
+    ok(await waitFor(() => /con \d+ pagin[ae] di retro/.test(text())), 'le pagine di retro compaiono nel riepilogo: ' + (text().match(/con \d+ pagin[ae] di retro/) || [''])[0]);
+    const n1 = parseInt((text().match(/con (\d+) pagin[ae] di retro/) || [0, 0])[1], 10);
+    ok(n1 >= 1, 'almeno una pagina di retro');
+    opt('duplex', 'none'); ok(!!$('.bd-cb .bd-warn'), 'con «carta a parte» compare l’avviso'); opt('duplex', 'long');
+    blobs.length = 0; clickA('bd-go');
+    ok(await waitFor(() => blobs.length > 0 && !!$('.bd-report')), 'PDF con retro comune generato');
+    ok(/PDF creato: 2 pagine/.test(text()) && n1 === 1, 'PDF: 1 pagina di fronti + 1 di retri: ' + ($('.bd-report b') || {}).textContent);
+    clickA('bd-cboff'); ok(!$('.bd-cbrow'), 'retro tolto');
+    XP.fromFile = fromFile0; opt('duplex', 'none');
+  }
+
   // --- genera il PDF ---
   blobs.length = 0;
   clickA('bd-go');

@@ -14,7 +14,7 @@
     var dopts = JSON.parse(JSON.stringify(P.DEFAULTS)); dopts.fill = 'mirror';
     return { source: 'paste', deckId: null, deckName: '', text: '', entries: [], opts: dopts, upBleed: '0', mpcDpi: 600,
       tokens: false, tokList: [], tokSig: null, tokBusy: false, tokDirty: false, nobasic: false, busy: '', progress: '', page: 1, report: null, picker: null, pickList: null, presets: {}, presetName: '', msg: '',
-      autoMin: 600, autoOff: true, autoMsg: '', dirty: false, pickTab: 'sf', mpcS: null, mpcErr: '', mpcBusy: false, unit: 'mm', dzReady: false, dzTh: {} };
+      autoMin: 600, autoOff: true, autoMsg: '', dirty: false, pickTab: 'sf', mpcS: null, mpcErr: '', mpcBusy: false, unit: 'mm', dzReady: false, dzTh: {}, commonBack: null };
   }
   function prefs() { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } }
   function savePrefs() {
@@ -429,6 +429,43 @@
     });
   }
 
+  /* ---------- retro comune per tutte le carte ---------- */
+  /* Un solo retro (immagine tua o design del Designer) dietro ogni carta che non ne ha già uno: restano com'è le carte a due facce e quelle con un retro scelto a mano. */
+  function setCommonBack(img, thumb, design) {
+    bd.commonBack = { img: img, thumb: thumb, design: design || '' };
+    if (bd.opts.duplex === 'none') { bd.opts.duplex = 'long'; savePrefs(); }
+    H.render();
+  }
+  function commonFile(file) {
+    X.fromFile(file, P.parseJpeg).then(function (img) {
+      var th = null; try { th = URL.createObjectURL(file); } catch (er) { th = null; }
+      setCommonBack(img, th, '');
+    }, function (err) { H.toast('«' + file.name + '»: ' + (err && err.message ? err.message : 'immagine non leggibile') + '.'); });
+  }
+  function commonDesign(id) {
+    var D = window.CPADesigner; if (!D || !id) return;
+    D.renderBlob(id, { type: 'image/jpeg', quality: 0.95, square: true }).then(function (blob) {
+      return X.fromFile(blob, P.parseJpeg).then(function (img) { var th = null; try { th = URL.createObjectURL(blob); } catch (er) { th = null; } setCommonBack(img, th, id); });
+    }).catch(function () { H.toast('Non riesco a usare questo design come retro.'); });
+  }
+  function commonBleed() { var c = bd.commonBack; if (c) c.img.bleed = c.design ? 0 : upMm(); return c; }
+  function withCommonBack(items) {
+    var c = commonBleed(); if (!c) return items;
+    items.forEach(function (it) { if (!it.back) { it.back = c.img; it.backName = 'Retro'; } });
+    return items;
+  }
+  function commonBackHtml() {
+    var c = bd.commonBack, D = window.CPADesigner, des = D && bd.dzReady ? D.list() : [];
+    if (D && !bd.dzReady) D.ready().then(function () { bd.dzReady = true; H.render(); }, function () { bd.dzReady = true; });
+    return '<section class="panel bd-cb"><h2>Retro per tutte le carte</h2>' +
+      '<p class="hint">Un solo retro dietro ogni carta. Le carte che si trasformano tengono il loro retro, e quelle con un retro scelto a mano il loro. Si stampa fronte-retro: i retri escono su pagine a parte, già specchiati.</p>' +
+      (c && bd.opts.duplex === 'none' ? '<p class="bd-warn"><small>Con «Retro delle carte doppie: come carta a parte» il retro uscirebbe come una carta in più: scegli fronte-retro.</small></p>' : '') +
+      (c ? '<div class="bd-cbrow"><span class="bd-cbth"><img src="' + esc(c.thumb || '') + '" alt="Retro scelto"></span><span><b>' + (c.design ? 'Design del Designer' : 'Tua immagine') + '</b></span>' +
+        '<button class="btn small danger" data-a="bd-cboff">Togli</button></div>' : '') +
+      '<div class="btns"><label class="btn small">' + (c ? 'Cambia immagine' : 'Scegli un’immagine') + '<input type="file" accept="image/*" hidden data-c="bd-cbfile"></label>' +
+      (des.length ? '<label class="lbl bd-cbsel">Oppure dal Designer<select class="select" data-c="bd-cbdz"><option value="">— scegli un design —</option>' + des.map(function (d) { return '<option value="' + esc(d.id) + '"' + (c && c.design === d.id ? ' selected' : '') + '>' + esc(d.name || 'Senza nome') + '</option>'; }).join('') + '</select></label>' : '') + '</div></section>';
+  }
+
   /* ---------- generazione ---------- */
   function jobEntries() {
     var up = parseFloat(String(bd.upBleed).replace(',', '.')) || 0;
@@ -526,7 +563,7 @@
     if (bd.busy) return;
     prepareJob('Preparo il PDF…').then(function (res) {
       bd.progress = 'Impagino…'; var out;
-      try { out = P.build(bd.opts, res.items); } catch (e) { return fail(e); }
+      try { out = P.build(bd.opts, withCommonBack(res.items)); } catch (e) { return fail(e); }
       return H.download(fileName('.pdf'), out.bytes, 'application/pdf').then(function (ok) {
         var mb = (out.bytes.length / 1048576).toFixed(1).replace('.', ',');
         finish(ok === false ? 'Non sono riuscito a salvare il file.' : 'PDF creato: ' + plural(out.pages, 'pagina', 'pagine') + (out.pages !== out.totalPages ? ' (su ' + out.totalPages + ')' : '') + ', ' + mb + ' MB' + (ok === 'declined' ? ' (download annullato)' : '') + '.', describe(res));
@@ -571,6 +608,7 @@
       else front = { thumb: fs[0] ? fs[0].url : '', width: 488, height: 680, border: bord };
       if (e.customBack) back = { thumb: e.thumbBack || '', width: e.customBack.width, height: e.customBack.height, border: e.customBack.border, cornerPatch: false, bleed: up };
       else if (fs[1]) back = { thumb: fs[1].url, width: 488, height: 680, border: bord };
+      else if (bd.commonBack) back = { thumb: bd.commonBack.thumb || '', width: bd.commonBack.img.width, height: bd.commonBack.img.height, border: bd.commonBack.img.border, cornerPatch: false, bleed: bd.commonBack.design ? 0 : up };
       return { name: e.name, qty: e.qty, set: e.set, cn: e.cn, front: front, back: back, backName: fs[1] ? fs[1].name : '' };
     });
     return P.makePlan(bd.opts, items);
@@ -781,7 +819,7 @@
 
     var back = bd.source === 'deck' ? '<button class="back" data-a="open-deck" data-id="' + esc(bd.deckId) + '">← Mazzo</button>' : '';
     return '<header class="vh">' + back + '<h1>' + title + '</h1></header>' + na + sourceBox + list +
-      '<div class="bd-cols"><div class="bd-form">' + page + cut + prn + pre + '</div><div class="bd-side"><section class="panel"><h2>Anteprima</h2><div id="bd-pv">' + previewInner(plan) + '</div></section>' + main + '</div></div>' +
+      '<div class="bd-cols"><div class="bd-form">' + page + cut + commonBackHtml() + prn + pre + '</div><div class="bd-side"><section class="panel"><h2>Anteprima</h2><div id="bd-pv">' + previewInner(plan) + '</div></section>' + main + '</div></div>' +
       pickerHtml() + '<p class="hint" style="margin-top:18px">Le immagini sono quelle di Scryfall, senza ritocchi (nome dell’artista e copyright restano visibili) e senza filigrana. Stampa solo per uso personale: le carte Magic sono © Wizards of the Coast.</p>';
   }
 
@@ -812,6 +850,7 @@
       } break;
       case 'bd-dzpick': if (e) dzPick(e, el.dataset.d); break;
       case 'bd-dzoff': if (e) dzOff(e); break;
+      case 'bd-cboff': bd.commonBack = null; H.render(); break;
       case 'bd-mpcgo': if (e) mpcSearch(e); break;
       case 'bd-mpcmore': if (e) mpcMore(e); break;
       case 'bd-mpcpick': if (e) mpcPickIn(e, parseInt(el.dataset.n, 10)); break;
@@ -843,6 +882,8 @@
     switch (c) {
       case 'bd-opt': bd.opts[el.dataset.k] = el.type === 'checkbox' ? el.checked : readLen(el.dataset.k, el.value); savePrefs(); H.render(); break;
       case 'bd-up': bd.upBleed = readLen('uploadBleed', el.value); savePrefs(); H.render(); break;
+      case 'bd-cbfile': if (el.files && el.files[0]) commonFile(el.files[0]); break;
+      case 'bd-cbdz': if (el.value) commonDesign(el.value); break;
       case 'bd-unit': bd.unit = el.value === 'px' ? 'px' : 'mm'; savePrefs(); H.render(); break;
       case 'bd-mpcq': bd.mpcDpi = DPIS.indexOf(parseInt(el.value, 10)) >= 0 ? parseInt(el.value, 10) : 600; savePrefs(); H.render(); break;
       case 'bd-amin': bd.autoMin = AUTO_MIN.indexOf(parseInt(el.value, 10)) >= 0 ? parseInt(el.value, 10) : 600; savePrefs(); break;
