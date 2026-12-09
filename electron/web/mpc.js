@@ -20,7 +20,7 @@
   var BLEED_MM = 3;                    // l'immagine MPC e' 69 x 94 mm: 3 mm di abbondanza per lato
 
   /* Qualita' di stampa proposte: dpi -> altezza richiesta a Google. */
-  var QUALITY = [300, 600, 1200];
+  var QUALITY = [300, 600, 900, 1200];
   function pxForDpi(dpi) { return Math.round(Math.max(72, dpi) * CARD_H / 300); }
   function imageUrl(id, px) { return IMG + encodeURIComponent(String(id)) + '=h' + Math.max(64, Math.min(5000, parseInt(px, 10) || 800)); }
   function thumbUrl(id) { return imageUrl(id, 400); }
@@ -64,6 +64,18 @@
 
   /* Un nome di carta a due facce si cerca con la prima faccia. */
   function queryName(name) { return String(name || '').split(/\s*\/\/\s*/)[0].trim().toLowerCase(); }
+
+  /* Stampa migliore per la scelta automatica: inglese (o lingua non indicata), almeno minDpi,
+   * se official solo le non segnate come «custom»; tra queste prima le ufficiali, poi più dpi, poi file più grande. null se nessuna va bene. */
+  function best(cards, o) {
+    o = o || {};
+    var min = Math.max(0, parseInt(o.minDpi, 10) || 0);
+    var ok = (cards || []).filter(function (c) {
+      return c && c.id && (!c.lang || c.lang === 'en') && (c.dpi || 0) >= min && !(o.official && c.unofficial);
+    });
+    ok.sort(function (a, b) { return (a.unofficial ? 1 : 0) - (b.unofficial ? 1 : 0) || (b.dpi || 0) - (a.dpi || 0) || (b.size || 0) - (a.size || 0); });
+    return ok[0] || null;
+  }
 
   function create(opt) {
     opt = opt || {};
@@ -145,11 +157,132 @@
       });
     }
 
-    return { available: available, search: search, more: more, sources: getSources, PAGE: PAGE };
+    /* Molte carte insieme (scelta automatica per tutto il mazzo): le ricerche partono a gruppi, i dettagli 75 alla volta.
+     * names -> { q: [carte] } con al massimo `top` candidate per nome. onProgress({ done, total }). */
+    var GROUP = 20;
+    function searchMany(names, opts, onProgress) {
+      opts = opts || {};
+      var minDpi = Math.max(0, parseInt(opts.minDpi, 10) || 0), top = Math.max(1, parseInt(opts.top, 10) || 20);
+      var qs = [], seen = {};
+      (names || []).forEach(function (n) { var q = queryName(n); if (q && !seen[q]) { seen[q] = 1; qs.push(q); } });
+      var ids = {}, todo = [];
+      qs.forEach(function (q) {
+        var hit = cache && cache.get('q:' + q + '|' + minDpi);
+        if (hit && hit.t && now() - hit.t < TTL && Array.isArray(hit.ids)) ids[q] = hit.ids; else todo.push(q);
+      });
+      var steps = Math.ceil(todo.length / GROUP), all = steps, done = 0;
+      function tick() { if (onProgress) onProgress({ done: done, total: all }); }
+      var chain = todo.length ? getSources() : Promise.resolve();
+      for (var i = 0; i < todo.length; i += GROUP) (function (part) {
+        chain = chain.then(function (src) {
+          return post('/2/editorSearch/', {
+            queries: part.map(function (q) { return { query: q, cardType: 'CARD' }; }),
+            searchSettings: {
+              searchTypeSettings: { fuzzySearch: false, filterCardbacks: false },
+              sourceSettings: { sources: src.map(function (pk) { return [pk, true]; }) },
+              filterSettings: { minimumDPI: minDpi, maximumDPI: 1500, maximumSize: 30, languages: [], includesTags: [], excludesTags: [] }
+            }
+          }).then(function (r) {
+            var by = (r && r.results) || {};
+            part.forEach(function (q) {
+              var row = by[q] || {}, list = Array.isArray(row.CARD) ? row.CARD.map(String) : [];
+              ids[q] = list; if (cache) cache.set('q:' + q + '|' + minDpi, { t: now(), ids: list.slice(0, 600) });
+            });
+            done++; tick(); return src;
+          });
+        });
+      })(todo.slice(i, i + GROUP));
+      return chain.then(function () {
+        var want = [], wseen = {};
+        qs.forEach(function (q) { (ids[q] || []).slice(0, top).forEach(function (id) { if (!wseen[id]) { wseen[id] = 1; want.push(id); } }); });
+        var have = {}, need = [];
+        want.forEach(function (id) { var c = cache && cache.get('c:' + id); if (c && c.v) have[id] = c.v; else need.push(id); });
+        all = steps + Math.ceil(need.length / PAGE); tick();
+        var ch = Promise.resolve();
+        for (var j = 0; j < need.length; j += PAGE) (function (part) {
+          ch = ch.then(function () {
+            return post('/2/cards/', { cardIdentifiers: part }).then(function (r) {
+              var res = (r && r.results) || {};
+              part.forEach(function (id) { var c = parseCard(res[id]); if (c) { have[id] = c; if (cache) cache.set('c:' + id, { t: now(), v: c }); } });
+              done++; tick();
+            });
+          });
+        })(need.slice(j, j + PAGE));
+        return ch.then(function () {
+          var out = {};
+          qs.forEach(function (q) { out[q] = (ids[q] || []).slice(0, top).map(function (id) { return have[id]; }).filter(Boolean); });
+          return out;
+        });
+      });
+    }
+
+    return { available: available, search: search, more: more, searchMany: searchMany, sources: getSources, PAGE: PAGE };
+  }
+
+  /* ----- Indice offline (versione web) -----
+   * Dal browser mpcfill.com non risponde (CORS), quindi il sito pubblica una copia ridotta del catalogo:
+   * per ogni nome di carta le stampe migliori, in un file statico (data/mpc-index.json, creato da tools/mpc-crawl.js).
+   * Stessa interfaccia di create(): il resto dell'app non deve sapere da dove arrivano le stampe.
+   * Formato: { v:1, t:'AAAA-MM-GG', src:[nomi archivi], c:{ 'sol ring': [[id, dpi, KB, flags, indiceArchivio, 'SET NUM', 'Tag, Tag'], ...] } }
+   * flags: 1 = non ufficiale. Le righe sono gia' ordinate: ufficiali prima, poi piu' dpi. */
+  function packCard(c) {
+    return [c.id, c.dpi || 0, Math.round((c.size || 0) / 1024), c.unofficial ? 1 : 0, 0, c.hint || '', (c.variant || []).join(', ')];
+  }
+  function unpackCard(row, q, src) {
+    var v = row[6] ? String(row[6]).split(/\s*,\s*/) : [], un = (row[3] & 1) === 1;
+    return {
+      id: String(row[0]), name: q, dpi: row[1] || 0, size: (row[2] || 0) * 1024, ext: '', src: String(src[row[4]] || ''), srcType: '', lang: 'en',
+      tags: v.concat(un ? ['Custom'] : []), unofficial: un, custom: un ? ['Custom'] : [], variant: v, tagged: v.length > 0 || un, hint: String(row[5] || ''), date: ''
+    };
+  }
+  function createIndex(opt) {
+    opt = opt || {};
+    var load = opt.load, idx = null, pending = null;
+    function err(code, msg) { var e = new Error(msg); e.code = code; return e; }
+    function get() {
+      if (idx) return Promise.resolve(idx);
+      if (!pending) pending = Promise.resolve().then(function () { return load(); }).then(function (j) {
+        if (!j || j.v !== 1 || !j.c || typeof j.c !== 'object') throw err('index', 'L’indice delle stampe MPC non è leggibile.');
+        idx = j; return j;
+      }).catch(function (e) {
+        pending = null;
+        throw e && e.code ? e : err('index', 'L’indice delle stampe MPC non è ancora disponibile: riprova più tardi.');
+      });
+      return pending;
+    }
+    function list(j, q, minDpi) {
+      return (j.c[q] || []).filter(function (r) { return (r[1] || 0) >= minDpi; }).map(function (r) { return unpackCard(r, q, j.src || []); });
+    }
+    function search(name, o) {
+      var q = queryName(name), minDpi = Math.max(0, parseInt(o && o.minDpi, 10) || 0);
+      if (!q) return Promise.reject(err('empty', 'Nessun nome da cercare.'));
+      return get().then(function (j) {
+        var cards = list(j, q, minDpi), by = {};
+        cards.forEach(function (c) { by[c.id] = c; });
+        return { name: name, q: q, minDpi: minDpi, ids: cards.map(function (c) { return c.id; }), total: cards.length, cards: [], next: 0, pool: by };
+      });
+    }
+    function more(s, n) {
+      var take = s.ids.slice(s.next, s.next + Math.max(1, Math.min(n || PAGE, PAGE)));
+      take.forEach(function (id) { if (s.pool[id]) s.cards.push(s.pool[id]); });
+      s.next += take.length;
+      return Promise.resolve(s);
+    }
+    function searchMany(names, o, onProgress) {
+      o = o || {};
+      var minDpi = Math.max(0, parseInt(o.minDpi, 10) || 0), top = Math.max(1, parseInt(o.top, 10) || 20);
+      return get().then(function (j) {
+        var out = {};
+        (names || []).forEach(function (n) { var q = queryName(n); if (q && !out[q]) out[q] = list(j, q, minDpi).slice(0, top); });
+        if (onProgress) onProgress({ done: 1, total: 1 });
+        return out;
+      });
+    }
+    return { available: function () { return true; }, offline: true, search: search, more: more, searchMany: searchMany, sources: function () { return Promise.resolve([]); }, stamp: function () { return idx ? idx.t || '' : ''; }, PAGE: PAGE };
   }
 
   return {
-    create: create, parseCard: parseCard, classify: classify, setHint: setHint, queryName: queryName,
+    create: create, createIndex: createIndex, packCard: packCard, unpackCard: unpackCard, best: best, parseCard: parseCard, classify: classify, setHint: setHint, queryName: queryName,
     imageUrl: imageUrl, thumbUrl: thumbUrl, viewUrl: viewUrl, pxForDpi: pxForDpi, mb: mb, QUALITY: QUALITY, BLEED_MM: BLEED_MM, BASE: BASE
   };
 });

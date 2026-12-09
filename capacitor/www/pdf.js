@@ -39,7 +39,7 @@
     rotateCards: false,
     bleed: 0,            // mm di abbondanza attorno alla carta
     imageBleed: 0,       // mm di abbondanza gia' presenti nelle immagini (di norma 0; utile per file propri)
-    fill: 'auto',        // colore dell'abbondanza: auto | black | white | #rrggbb
+    fill: 'auto',        // abbondanza: auto (colore del bordo) | mirror (estende l'immagine a specchio) | #rrggbb
     corners: 'keep',     // angoli: keep (come l'immagine) | black | white (riempie) | crop (quadrati: ingrandisce ~3% e ritaglia)
     header: true,        // logo e nome dell'app nel margine in alto del foglio (solo se c'e' spazio)
     fit: 'auto',         // immagini non in proporzione: auto | cover | contain | stretch
@@ -88,7 +88,7 @@
     o.cornerR = num(o.cornerR, 3, 0, Math.min(o.cardW, o.cardH) / 2);
     o.rotateCards = !!o.rotateCards;
     o.bleed = num(o.bleed, 0, 0, 20); o.imageBleed = num(o.imageBleed, 0, 0, 20);
-    o.fill = (o.fill === 'auto') ? 'auto' : color(o.fill, 'auto');
+    o.fill = (o.fill === 'auto' || o.fill === 'mirror') ? o.fill : color(o.fill, 'auto');
     o.corners = pick(o.corners, ['keep', 'black', 'white', 'crop'], 'keep');
     o.header = o.header !== false;
     o.fit = pick(o.fit, ['auto', 'cover', 'contain', 'stretch'], 'auto');
@@ -355,7 +355,7 @@
   }
 
   function resolveFill(o, img) {
-    if (o.fill !== 'auto') return o.fill;
+    if (o.fill !== 'auto' && o.fill !== 'mirror') return o.fill;
     var b = img && img.border;
     if (b === 'white') return '#ffffff';
     if (b && /^#[0-9a-f]{6}$/i.test(b)) return b.toLowerCase();
@@ -375,6 +375,23 @@
     if (o.bleed > 0 || !img) { cv.raw(fillOp(img ? fill : '#f4f4f4')); cv.raw('0 0 ' + n3(pt(lw)) + ' ' + n3(pt(lh)) + ' re f'); }
     cv.raw('0 0 ' + n3(pt(lw)) + ' ' + n3(pt(lh)) + ' re W n');
     var square = o.corners === 'crop' && img && img.cornerPatch !== false && o.cornerR > 0;
+    /* abbondanza «specchio»: l'immagine si ripete riflessa attorno ai bordi, così la carta continua invece di avere una cornice di colore */
+    if (img && o.fill === 'mirror' && o.bleed > 0) {
+      var mib = img.bleed != null ? img.bleed : o.imageBleed, mbw = o.cardW + 2 * mib, mbh = o.cardH + 2 * mib, miw = mbw, mih = mbh, md = squareInset(o);
+      if (square) { var ds = squareInset(o); mbw += 2 * ds; mbh += 2 * ds; miw = mbw; mih = mbh; }
+      var mar = img.width / img.height, mbr = mbw / mbh, mm = o.fit;
+      if (mm === 'auto') mm = Math.abs(mar / mbr - 1) < 0.01 ? 'stretch' : 'cover';
+      if (mm === 'cover') { if (mar > mbr) miw = mbh * mar; else mih = mbw / mar; }
+      else if (mm === 'contain') { if (mar > mbr) mih = mbw / mar; else miw = mbh * mar; }
+      var mx0 = (lw - miw) / 2, my0 = (lh - mih) / 2;
+      /* righe di riflessione: appena dentro il bordo dell'immagine, così i pixel degli angoli arrotondati non si ripetono nell'abbondanza (mm, y verso l'alto) */
+      var cl = o.bleed - mib + md, cr = o.bleed + o.cardW + mib - md, cb = o.bleed - mib + md, ct = o.bleed + o.cardH + mib - md;
+      for (var ix = -1; ix <= 1; ix++) for (var iy = -1; iy <= 1; iy++) {
+        if (!ix && !iy) continue;
+        var ea = ix < 0 ? 2 * cl - mx0 : ix > 0 ? 2 * cr - mx0 : mx0, fa = iy < 0 ? 2 * cb - my0 : iy > 0 ? 2 * ct - my0 : my0;
+        cv.raw('q ' + n3(pt(ix ? -miw : miw)) + ' 0 0 ' + n3(pt(iy ? -mih : mih)) + ' ' + n3(pt(ea)) + ' ' + n3(pt(fa)) + ' cm /' + imgName(img) + ' Do Q');
+      }
+    }
     if (square) cv.raw(n3(pt(o.bleed)) + ' ' + n3(pt(o.bleed)) + ' ' + n3(pt(o.cardW)) + ' ' + n3(pt(o.cardH)) + ' re W n');
     if (img) {
       /* angoli quadrati: l'angolo del rettangolo deve cadere dentro l'arco, quindi si ingrandisce l'immagine di d per lato (d = 0,293 R, piu' un po' di margine) */

@@ -1520,17 +1520,66 @@ body.pe-focus .pe-grid { min-height: calc(100dvh - 64px); }
 .bd-mp.sug { border-style: dashed; border-color: var(--accent); }
 .bd-mp.sug.on { border-style: solid; border-color: var(--free); }
 
+/* Builder: arte preferita (MPC Fill per tutto l'elenco), scheda MPC nella finestra delle stampe, guida alla stampa */
+.bd-auto { display: grid; gap: 8px; margin: 10px 0 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface2); }
+.bd-auto .hint, .bd-auto-t, .bd-auto-r { margin: 0; }
+.bd-auto-t { font-size: 13.5px; }
+.bd-auto-c { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 18px; }
+.bd-auto-c .lbl { flex: 0 1 220px; }
+.bd-auto .btns { margin: 0; align-items: center; }
+.bd-auto-r { font-weight: 600; font-size: 13.5px; }
+.bd-mtabs { padding: 12px 16px 0; justify-content: flex-start; }
+.bd-mfoot { padding: 0 16px 16px; }
+.bd-mimg.mpc { aspect-ratio: 69 / 94; }
+.bd-mimg .dpi { position: absolute; right: 6px; top: 6px; font: 800 12px var(--mono); font-style: normal; padding: 2px 6px; border-radius: 6px; color: #fff; background: #8a8f9a; box-shadow: 0 2px 6px #0007; }
+.bd-mimg .dpi.hi { background: #1f7a46; }
+.bd-mimg .dpi.mid { background: #2f6fb4; }
+.bd-mimg .dpi.ok { background: var(--banana); color: var(--banana-ink); }
+.bd-mimg .uob { position: absolute; left: 6px; right: 6px; bottom: 6px; font: 700 10.5px var(--mono); font-style: normal; text-transform: uppercase; letter-spacing: .04em; padding: 2px 6px; border-radius: 5px; color: #fff; background: #c0392b; }
+.bd-mp.uo { border-color: #c0392b55; }
+.bd-mp.mpcp b { font: 600 12px var(--body); overflow-wrap: anywhere; }
+.bd-guide { margin-top: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; background: var(--surface2); }
+.bd-guide summary { cursor: pointer; font-weight: 700; font-size: 14px; }
+.bd-guide ol { margin: 8px 0 2px; padding-left: 20px; display: grid; gap: 6px; font-size: 13.5px; line-height: 1.45; }
+
+/* Builder: scheda «Designer» della finestra delle stampe */
+.bd-dzh { font: 700 13px var(--mono); margin: 14px 2px 6px; color: var(--muted); }
+.bd-mp.dzp .bd-mimg img:not([src]) { visibility: hidden; }
+
+/* Builder: retro per tutte le carte */
+.bd-cbrow { display: flex; align-items: center; gap: 12px; margin: 8px 0; }
+.bd-cbth { width: 56px; aspect-ratio: 488 / 680; border-radius: 4px; overflow: hidden; background: var(--surface2); flex: none; }
+.bd-cbth img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bd-cbsel { min-width: 220px; }
+
 </style>
 <div id="app"></div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <script>
-window.CPA_VERSION = '6.3.1';
+window.CPA_VERSION = '7.0.0';
 
 </script>
 <script>
 /* Novità per versione, dalla più recente. Si aggiorna a ogni update: la sezione «Codighel! che novità!» in Dati e l'avviso
    alla prima apertura dopo un aggiornamento leggono da qui. Ogni voce: { t: titolo breve, d: spiegazione }. */
 window.CPA_CHANGELOG = [
+  { v: '7.0.0', date: '9 dicembre 2026', title: 'MPC Fill sul web, Designer e pixel nel Builder', items: [
+    { t: 'Stampe MPC Fill nella versione web', d: 'Prima le stampe della comunità (fino a 1200 dpi) si cercavano solo nell\'app per Windows e Android, perché dal browser mpcfill.com le blocca. Ora il sito pubblica una copia ridotta del catalogo (le stampe migliori di ogni carta) e il Builder, «Arte preferita» e «Cambia stampa» funzionano anche da web, senza installare nulla.' },
+    { t: 'Dove sta la differenza', d: 'Sul web vedi le stampe migliori per carta (ufficiali prima, poi per dpi); l\'elenco completo e sempre aggiornato resta nell\'app, che cerca direttamente su MPC Fill. Le immagini arrivano comunque da Google Drive a qualsiasi risoluzione.' },
+    { t: 'I tuoi proxy del Designer nel Builder', d: 'Nella finestra «Stampa…» c\'è una terza scheda, «Designer · i tuoi proxy»: scegli uno dei design che hai fatto (prima quelli della carta, poi gli altri) e nel PDF esce al posto dell\'immagine di Scryfall. Vale solo per quel PDF, il mazzo non cambia. Si toglie con «Togli il design».' },
+    { t: 'Abbondanza che continua la carta', d: 'Prima l\'abbondanza era una cornice di un solo colore (quello del bordo): sulle carte a tutto campo si vedeva una riga scura attorno all\'arte. Ora, di default nel Builder, l\'immagine continua oltre il bordo a specchio, quindi il taglio cade dentro l\'arte. Se preferisci la cornice di colore, in «Riempimento abbondanza» scegli «Come il bordo della carta». Con gli angoli quadrati viene ancora più pulita.' },
+    { t: 'Un retro per tutto il mazzo', d: 'Nel Builder c\'è il pannello «Retro per tutte le carte»: carichi un\'immagine o scegli un design del Designer e viene stampato dietro ogni carta. Le carte che si trasformano tengono il loro retro, e quelle con un retro scelto a mano il loro. Il fronte-retro si attiva da solo e i retri escono su pagine a parte, già specchiati.' },
+    { t: 'Misure in mm o in pixel', d: 'Nel Builder, in «Foglio e carte», puoi scegliere l\'unità di misura: millimetri oppure pixel a 300 dpi, come su Proxxied. Vale per spazi, margini, abbondanza, guide di taglio e correzioni della stampante; la scelta resta salvata.' },
+    { t: 'Se compare «indice non disponibile»', d: 'Il catalogo si aggiorna dalla scheda Actions di GitHub («Indice MPC»); finché non è stato generato la versione web usa Scryfall come prima.' }
+  ] },
+  { v: '6.4.0', date: '9 dicembre 2026', title: 'Stampa: arte preferita e MPC Fill per tutto il mazzo', items: [
+    { t: 'MPC Fill per tutte le carte in un colpo', d: 'Nel Builder c\'è il pannello «Arte preferita»: scegli la risoluzione minima e se vuoi solo stampe ufficiali, premi «Usa MPC Fill per N carte» e l\'app sceglie per ognuna la stampa della comunità con più dpi. Se per una carta non ce n\'è una adatta resta su Scryfall. Un pulsante rimette tutte su Scryfall, e si può annullare. Solo nelle app Windows e Android: dal sito web MPC Fill blocca le richieste.' },
+    { t: 'Correggi una carta alla volta', d: '«Stampa…» nel Builder ora ha due schede, Scryfall e MPC Fill: puoi cambiare la stampa scelta in automatico, prendere un\'altra stampa della comunità o tornare all\'immagine di Scryfall.' },
+    { t: 'Salva le stampe nel mazzo', d: 'Se il PDF parte da un mazzo, le stampe cambiate nel Builder (Scryfall o MPC) si possono salvare nel mazzo con «Salva queste stampe nel mazzo». Senza salvare valgono solo per quel PDF.' },
+    { t: 'Qualità 900 dpi', d: 'Tra le qualità MPC c\'è 900 dpi: a occhio come 1200, ma il PDF pesa meno. L\'app non chiede mai più dpi di quelli dell\'immagine originale, così il file non si gonfia per niente.' },
+    { t: 'Guida alla stampa', d: 'Nel pannello Stampa c\'è «Come stampare bene, passo per passo»: Acrobat Reader, driver aggiornato, 100%, qualità e tipo di carta, pagina di prova, fronte-retro. E accanto all\'abbondanza un suggerimento: 1 mm basta per tagliare a mano.' },
+    { t: 'Fix: upgrade e stampe', d: 'Applicando un upgrade incollato senza sigla e numero, le stampe scelte a mano tornavano a quelle base. Ora ogni carta tiene la stampa che aveva nel mazzo; se l\'upgrade ne indica una, vale quella.' }
+  ] },
   { v: '6.3.1', date: '16 novembre 2026', title: 'Fix: stampe dei token', items: [
     { t: 'Token: «Stampa…» ora funziona', d: 'Nel Builder, cambiando la stampa di un token (Treasure, Soldier, Cat…) l\'elenco risultava sempre vuoto: Scryfall nasconde di default i token dalle ricerche. Ora vengono chiesti apposta e vedi solo le stampe dello stesso token (stesso nome, tipo, colori e forza/costituzione). Anche nel dialogo «Cambia stampa» dei mazzi, se una carta non ha altro che versioni «extra» (token, emblemi), si riprova includendole.' },
   ] },
@@ -1957,8 +2006,26 @@ window.CPA_CHANGELOG = [
     };
   }
 
+  /* Le righe dell'upgrade senza collezione tengono la stampa che la carta ha già nel mazzo (copia per copia, righe divise se serve). */
+  function inheritPrints(oldCards, newCards) {
+    var pool = {};
+    (oldCards || []).forEach(function (c) { if (c.set) (pool[keyOf(c.name)] = pool[keyOf(c.name)] || []).push({ set: c.set, cn: c.cn || '', left: c.qty }); });
+    var out = [];
+    newCards.forEach(function (c) {
+      var p = !c.set && pool[keyOf(c.name)], need = c.qty;
+      if (!p) { out.push(c); return; }
+      for (var i = 0; i < p.length && need > 0; i++) {
+        if (p[i].left <= 0) continue;
+        var t = Math.min(need, p[i].left), r = cloneJ(c);
+        r.qty = t; r.set = p[i].set; r.cn = p[i].cn; p[i].left -= t; need -= t; out.push(r);
+      }
+      if (need > 0) { var rest = cloneJ(c); rest.qty = need; out.push(rest); }
+    });
+    return out;
+  }
+
   function applyUpgrade(deck, upgrade) {
-    deck.cards = JSON.parse(JSON.stringify(upgrade.cards));
+    deck.cards = inheritPrints(deck.cards, JSON.parse(JSON.stringify(upgrade.cards)));
     if (upgrade.commander) deck.commander = upgrade.commander;
     deck.upgrades = deck.upgrades.filter(function (u) { return u.id !== upgrade.id; });
     deck.updatedAt = Date.now();
@@ -2262,7 +2329,7 @@ window.CPA_CHANGELOG = [
     var kept = {};
     var keptM = {};
     deck.cards.forEach(function (c) { if (c.design) kept[keyOf(c.name)] = c.design; else if (c.mpc && !keptM[keyOf(c.name)]) keptM[keyOf(c.name)] = mpcOf(c); });
-    deck.cards = cloneJ(up.cards);
+    deck.cards = inheritPrints(deck.cards, cloneJ(up.cards));
     deck.cards.forEach(function (c) { var k = keyOf(c.name); if (kept[k]) { c.design = kept[k]; delete kept[k]; } else if (keptM[k]) { Object.assign(c, keptM[k]); delete keptM[k]; } });
     if (up.commander) deck.commander = up.commander;
     deck.upgrades = deck.upgrades.filter(function (u) { return u.id !== upgradeId; });
@@ -2462,7 +2529,7 @@ window.CPA_CHANGELOG = [
     rotateCards: false,
     bleed: 0,            // mm di abbondanza attorno alla carta
     imageBleed: 0,       // mm di abbondanza gia' presenti nelle immagini (di norma 0; utile per file propri)
-    fill: 'auto',        // colore dell'abbondanza: auto | black | white | #rrggbb
+    fill: 'auto',        // abbondanza: auto (colore del bordo) | mirror (estende l'immagine a specchio) | #rrggbb
     corners: 'keep',     // angoli: keep (come l'immagine) | black | white (riempie) | crop (quadrati: ingrandisce ~3% e ritaglia)
     header: true,        // logo e nome dell'app nel margine in alto del foglio (solo se c'e' spazio)
     fit: 'auto',         // immagini non in proporzione: auto | cover | contain | stretch
@@ -2511,7 +2578,7 @@ window.CPA_CHANGELOG = [
     o.cornerR = num(o.cornerR, 3, 0, Math.min(o.cardW, o.cardH) / 2);
     o.rotateCards = !!o.rotateCards;
     o.bleed = num(o.bleed, 0, 0, 20); o.imageBleed = num(o.imageBleed, 0, 0, 20);
-    o.fill = (o.fill === 'auto') ? 'auto' : color(o.fill, 'auto');
+    o.fill = (o.fill === 'auto' || o.fill === 'mirror') ? o.fill : color(o.fill, 'auto');
     o.corners = pick(o.corners, ['keep', 'black', 'white', 'crop'], 'keep');
     o.header = o.header !== false;
     o.fit = pick(o.fit, ['auto', 'cover', 'contain', 'stretch'], 'auto');
@@ -2778,7 +2845,7 @@ window.CPA_CHANGELOG = [
   }
 
   function resolveFill(o, img) {
-    if (o.fill !== 'auto') return o.fill;
+    if (o.fill !== 'auto' && o.fill !== 'mirror') return o.fill;
     var b = img && img.border;
     if (b === 'white') return '#ffffff';
     if (b && /^#[0-9a-f]{6}$/i.test(b)) return b.toLowerCase();
@@ -2798,6 +2865,23 @@ window.CPA_CHANGELOG = [
     if (o.bleed > 0 || !img) { cv.raw(fillOp(img ? fill : '#f4f4f4')); cv.raw('0 0 ' + n3(pt(lw)) + ' ' + n3(pt(lh)) + ' re f'); }
     cv.raw('0 0 ' + n3(pt(lw)) + ' ' + n3(pt(lh)) + ' re W n');
     var square = o.corners === 'crop' && img && img.cornerPatch !== false && o.cornerR > 0;
+    /* abbondanza «specchio»: l'immagine si ripete riflessa attorno ai bordi, così la carta continua invece di avere una cornice di colore */
+    if (img && o.fill === 'mirror' && o.bleed > 0) {
+      var mib = img.bleed != null ? img.bleed : o.imageBleed, mbw = o.cardW + 2 * mib, mbh = o.cardH + 2 * mib, miw = mbw, mih = mbh, md = squareInset(o);
+      if (square) { var ds = squareInset(o); mbw += 2 * ds; mbh += 2 * ds; miw = mbw; mih = mbh; }
+      var mar = img.width / img.height, mbr = mbw / mbh, mm = o.fit;
+      if (mm === 'auto') mm = Math.abs(mar / mbr - 1) < 0.01 ? 'stretch' : 'cover';
+      if (mm === 'cover') { if (mar > mbr) miw = mbh * mar; else mih = mbw / mar; }
+      else if (mm === 'contain') { if (mar > mbr) mih = mbw / mar; else miw = mbh * mar; }
+      var mx0 = (lw - miw) / 2, my0 = (lh - mih) / 2;
+      /* righe di riflessione: appena dentro il bordo dell'immagine, così i pixel degli angoli arrotondati non si ripetono nell'abbondanza (mm, y verso l'alto) */
+      var cl = o.bleed - mib + md, cr = o.bleed + o.cardW + mib - md, cb = o.bleed - mib + md, ct = o.bleed + o.cardH + mib - md;
+      for (var ix = -1; ix <= 1; ix++) for (var iy = -1; iy <= 1; iy++) {
+        if (!ix && !iy) continue;
+        var ea = ix < 0 ? 2 * cl - mx0 : ix > 0 ? 2 * cr - mx0 : mx0, fa = iy < 0 ? 2 * cb - my0 : iy > 0 ? 2 * ct - my0 : my0;
+        cv.raw('q ' + n3(pt(ix ? -miw : miw)) + ' 0 0 ' + n3(pt(iy ? -mih : mih)) + ' ' + n3(pt(ea)) + ' ' + n3(pt(fa)) + ' cm /' + imgName(img) + ' Do Q');
+      }
+    }
     if (square) cv.raw(n3(pt(o.bleed)) + ' ' + n3(pt(o.bleed)) + ' ' + n3(pt(o.cardW)) + ' ' + n3(pt(o.cardH)) + ' re W n');
     if (img) {
       /* angoli quadrati: l'angolo del rettangolo deve cadere dentro l'arco, quindi si ingrandisce l'immagine di d per lato (d = 0,293 R, piu' un po' di margine) */
@@ -4228,7 +4312,7 @@ window.CPA_CHANGELOG = [
   var BLEED_MM = 3;                    // l'immagine MPC e' 69 x 94 mm: 3 mm di abbondanza per lato
 
   /* Qualita' di stampa proposte: dpi -> altezza richiesta a Google. */
-  var QUALITY = [300, 600, 1200];
+  var QUALITY = [300, 600, 900, 1200];
   function pxForDpi(dpi) { return Math.round(Math.max(72, dpi) * CARD_H / 300); }
   function imageUrl(id, px) { return IMG + encodeURIComponent(String(id)) + '=h' + Math.max(64, Math.min(5000, parseInt(px, 10) || 800)); }
   function thumbUrl(id) { return imageUrl(id, 400); }
@@ -4272,6 +4356,18 @@ window.CPA_CHANGELOG = [
 
   /* Un nome di carta a due facce si cerca con la prima faccia. */
   function queryName(name) { return String(name || '').split(/\s*\/\/\s*/)[0].trim().toLowerCase(); }
+
+  /* Stampa migliore per la scelta automatica: inglese (o lingua non indicata), almeno minDpi,
+   * se official solo le non segnate come «custom»; tra queste prima le ufficiali, poi più dpi, poi file più grande. null se nessuna va bene. */
+  function best(cards, o) {
+    o = o || {};
+    var min = Math.max(0, parseInt(o.minDpi, 10) || 0);
+    var ok = (cards || []).filter(function (c) {
+      return c && c.id && (!c.lang || c.lang === 'en') && (c.dpi || 0) >= min && !(o.official && c.unofficial);
+    });
+    ok.sort(function (a, b) { return (a.unofficial ? 1 : 0) - (b.unofficial ? 1 : 0) || (b.dpi || 0) - (a.dpi || 0) || (b.size || 0) - (a.size || 0); });
+    return ok[0] || null;
+  }
 
   function create(opt) {
     opt = opt || {};
@@ -4353,11 +4449,132 @@ window.CPA_CHANGELOG = [
       });
     }
 
-    return { available: available, search: search, more: more, sources: getSources, PAGE: PAGE };
+    /* Molte carte insieme (scelta automatica per tutto il mazzo): le ricerche partono a gruppi, i dettagli 75 alla volta.
+     * names -> { q: [carte] } con al massimo `top` candidate per nome. onProgress({ done, total }). */
+    var GROUP = 20;
+    function searchMany(names, opts, onProgress) {
+      opts = opts || {};
+      var minDpi = Math.max(0, parseInt(opts.minDpi, 10) || 0), top = Math.max(1, parseInt(opts.top, 10) || 20);
+      var qs = [], seen = {};
+      (names || []).forEach(function (n) { var q = queryName(n); if (q && !seen[q]) { seen[q] = 1; qs.push(q); } });
+      var ids = {}, todo = [];
+      qs.forEach(function (q) {
+        var hit = cache && cache.get('q:' + q + '|' + minDpi);
+        if (hit && hit.t && now() - hit.t < TTL && Array.isArray(hit.ids)) ids[q] = hit.ids; else todo.push(q);
+      });
+      var steps = Math.ceil(todo.length / GROUP), all = steps, done = 0;
+      function tick() { if (onProgress) onProgress({ done: done, total: all }); }
+      var chain = todo.length ? getSources() : Promise.resolve();
+      for (var i = 0; i < todo.length; i += GROUP) (function (part) {
+        chain = chain.then(function (src) {
+          return post('/2/editorSearch/', {
+            queries: part.map(function (q) { return { query: q, cardType: 'CARD' }; }),
+            searchSettings: {
+              searchTypeSettings: { fuzzySearch: false, filterCardbacks: false },
+              sourceSettings: { sources: src.map(function (pk) { return [pk, true]; }) },
+              filterSettings: { minimumDPI: minDpi, maximumDPI: 1500, maximumSize: 30, languages: [], includesTags: [], excludesTags: [] }
+            }
+          }).then(function (r) {
+            var by = (r && r.results) || {};
+            part.forEach(function (q) {
+              var row = by[q] || {}, list = Array.isArray(row.CARD) ? row.CARD.map(String) : [];
+              ids[q] = list; if (cache) cache.set('q:' + q + '|' + minDpi, { t: now(), ids: list.slice(0, 600) });
+            });
+            done++; tick(); return src;
+          });
+        });
+      })(todo.slice(i, i + GROUP));
+      return chain.then(function () {
+        var want = [], wseen = {};
+        qs.forEach(function (q) { (ids[q] || []).slice(0, top).forEach(function (id) { if (!wseen[id]) { wseen[id] = 1; want.push(id); } }); });
+        var have = {}, need = [];
+        want.forEach(function (id) { var c = cache && cache.get('c:' + id); if (c && c.v) have[id] = c.v; else need.push(id); });
+        all = steps + Math.ceil(need.length / PAGE); tick();
+        var ch = Promise.resolve();
+        for (var j = 0; j < need.length; j += PAGE) (function (part) {
+          ch = ch.then(function () {
+            return post('/2/cards/', { cardIdentifiers: part }).then(function (r) {
+              var res = (r && r.results) || {};
+              part.forEach(function (id) { var c = parseCard(res[id]); if (c) { have[id] = c; if (cache) cache.set('c:' + id, { t: now(), v: c }); } });
+              done++; tick();
+            });
+          });
+        })(need.slice(j, j + PAGE));
+        return ch.then(function () {
+          var out = {};
+          qs.forEach(function (q) { out[q] = (ids[q] || []).slice(0, top).map(function (id) { return have[id]; }).filter(Boolean); });
+          return out;
+        });
+      });
+    }
+
+    return { available: available, search: search, more: more, searchMany: searchMany, sources: getSources, PAGE: PAGE };
+  }
+
+  /* ----- Indice offline (versione web) -----
+   * Dal browser mpcfill.com non risponde (CORS), quindi il sito pubblica una copia ridotta del catalogo:
+   * per ogni nome di carta le stampe migliori, in un file statico (data/mpc-index.json, creato da tools/mpc-crawl.js).
+   * Stessa interfaccia di create(): il resto dell'app non deve sapere da dove arrivano le stampe.
+   * Formato: { v:1, t:'AAAA-MM-GG', src:[nomi archivi], c:{ 'sol ring': [[id, dpi, KB, flags, indiceArchivio, 'SET NUM', 'Tag, Tag'], ...] } }
+   * flags: 1 = non ufficiale. Le righe sono gia' ordinate: ufficiali prima, poi piu' dpi. */
+  function packCard(c) {
+    return [c.id, c.dpi || 0, Math.round((c.size || 0) / 1024), c.unofficial ? 1 : 0, 0, c.hint || '', (c.variant || []).join(', ')];
+  }
+  function unpackCard(row, q, src) {
+    var v = row[6] ? String(row[6]).split(/\s*,\s*/) : [], un = (row[3] & 1) === 1;
+    return {
+      id: String(row[0]), name: q, dpi: row[1] || 0, size: (row[2] || 0) * 1024, ext: '', src: String(src[row[4]] || ''), srcType: '', lang: 'en',
+      tags: v.concat(un ? ['Custom'] : []), unofficial: un, custom: un ? ['Custom'] : [], variant: v, tagged: v.length > 0 || un, hint: String(row[5] || ''), date: ''
+    };
+  }
+  function createIndex(opt) {
+    opt = opt || {};
+    var load = opt.load, idx = null, pending = null;
+    function err(code, msg) { var e = new Error(msg); e.code = code; return e; }
+    function get() {
+      if (idx) return Promise.resolve(idx);
+      if (!pending) pending = Promise.resolve().then(function () { return load(); }).then(function (j) {
+        if (!j || j.v !== 1 || !j.c || typeof j.c !== 'object') throw err('index', 'L’indice delle stampe MPC non è leggibile.');
+        idx = j; return j;
+      }).catch(function (e) {
+        pending = null;
+        throw e && e.code ? e : err('index', 'L’indice delle stampe MPC non è ancora disponibile: riprova più tardi.');
+      });
+      return pending;
+    }
+    function list(j, q, minDpi) {
+      return (j.c[q] || []).filter(function (r) { return (r[1] || 0) >= minDpi; }).map(function (r) { return unpackCard(r, q, j.src || []); });
+    }
+    function search(name, o) {
+      var q = queryName(name), minDpi = Math.max(0, parseInt(o && o.minDpi, 10) || 0);
+      if (!q) return Promise.reject(err('empty', 'Nessun nome da cercare.'));
+      return get().then(function (j) {
+        var cards = list(j, q, minDpi), by = {};
+        cards.forEach(function (c) { by[c.id] = c; });
+        return { name: name, q: q, minDpi: minDpi, ids: cards.map(function (c) { return c.id; }), total: cards.length, cards: [], next: 0, pool: by };
+      });
+    }
+    function more(s, n) {
+      var take = s.ids.slice(s.next, s.next + Math.max(1, Math.min(n || PAGE, PAGE)));
+      take.forEach(function (id) { if (s.pool[id]) s.cards.push(s.pool[id]); });
+      s.next += take.length;
+      return Promise.resolve(s);
+    }
+    function searchMany(names, o, onProgress) {
+      o = o || {};
+      var minDpi = Math.max(0, parseInt(o.minDpi, 10) || 0), top = Math.max(1, parseInt(o.top, 10) || 20);
+      return get().then(function (j) {
+        var out = {};
+        (names || []).forEach(function (n) { var q = queryName(n); if (q && !out[q]) out[q] = list(j, q, minDpi).slice(0, top); });
+        if (onProgress) onProgress({ done: 1, total: 1 });
+        return out;
+      });
+    }
+    return { available: function () { return true; }, offline: true, search: search, more: more, searchMany: searchMany, sources: function () { return Promise.resolve([]); }, stamp: function () { return idx ? idx.t || '' : ''; }, PAGE: PAGE };
   }
 
   return {
-    create: create, parseCard: parseCard, classify: classify, setHint: setHint, queryName: queryName,
+    create: create, createIndex: createIndex, packCard: packCard, unpackCard: unpackCard, best: best, parseCard: parseCard, classify: classify, setHint: setHint, queryName: queryName,
     imageUrl: imageUrl, thumbUrl: thumbUrl, viewUrl: viewUrl, pxForDpi: pxForDpi, mb: mb, QUALITY: QUALITY, BLEED_MM: BLEED_MM, BASE: BASE
   };
 });
@@ -6111,7 +6328,7 @@ window.CPA_COMMUNITY = {
   /* Dato nome e collezione, l'immagine si ricava da api.scryfall.com. Le richieste partono a lotti (fino a 75
      carte) solo per le righe che si vedono, con una pausa fra una chiamata e l'altra come chiede Scryfall.
      L'indirizzo trovato resta salvato sul dispositivo, quindi ogni carta si cerca una volta sola. */
-  /* ---------- MPC Fill: stampe della comunità (fino a 1200 dpi), solo nelle app Windows e Android ---------- */
+  /* ---------- MPC Fill: stampe della comunità (fino a 1200 dpi): ricerca dal vivo nelle app Windows e Android, indice statico sul web ---------- */
   var MPCM = window.CPAMpc || null, MPCI = null;
   function mpcHttp() {
     var cap = window.Capacitor, nat = cap && cap.Plugins && cap.Plugins.CapacitorHttp;
@@ -6144,7 +6361,14 @@ window.CPA_COMMUNITY = {
   }
   function mpcInst() {
     if (!MPCM) return null;
-    if (!MPCI) MPCI = MPCM.create({ http: mpcHttp(), cache: mpcCache(), gap: window.CPA_API_GAP != null ? window.CPA_API_GAP : 150 });
+    if (!MPCI) {
+      var h = mpcHttp();
+      /* nel browser mpcfill.com non risponde: si usa l'indice statico del sito (data/mpc-index.json) */
+      MPCI = h ? MPCM.create({ http: h, cache: mpcCache(), gap: window.CPA_API_GAP != null ? window.CPA_API_GAP : 150 })
+        : MPCM.createIndex({ load: function () {
+          return fetch('data/mpc-index.json', { cache: 'default' }).then(function (r) { if (!r.ok) throw new Error('index ' + r.status); return r.json(); });
+        } });
+    }
     return MPCI;
   }
   function mpcOn() { var m = mpcInst(); return !!(m && m.available()); }
@@ -8234,6 +8458,24 @@ window.CPA_COMMUNITY = {
     cmpVersion: UPD.cmp,
     esc: esc, toast: toast, download: download, getDeck: getDeck, ui: ui, render: render, mutate: mutate,
     decks: function () { return state.decks; },
+    /* MPC Fill (null dove non si può usare, cioè nella versione web) */
+    mpc: function () { var m = mpcInst(); return m && m.available() ? m : null; },
+    /* Il builder riporta nel mazzo le stampe scelte: rows = [{ side, i, name, set, cn, mpc, mdpi, muo, msrc, mnm }] (riga i del mazzo o del sideboard). */
+    saveRows: function (deckId, rows, msg) {
+      var n = 0;
+      mutate(msg || 'Stampe salvate nel mazzo.', function () {
+        var d = getDeck(deckId); if (!d) return;
+        rows.forEach(function (r) {
+          var row = (r.side ? d.side || [] : d.cards)[r.i];
+          if (!row || C.keyOf(row.name) !== C.keyOf(r.name) || row.design) return;
+          row.set = r.set || ''; row.cn = r.cn || '';
+          ['mpc', 'mdpi', 'muo', 'msrc', 'mnm'].forEach(function (k) { delete row[k]; });
+          Object.assign(row, C.mpcOf(r)); n++;
+        });
+        if (n) d.updatedAt = Date.now();
+      });
+      render(); return n;
+    },
     available: function () { return !!store && store.kind !== 'claude' && typeof fetch === 'function'; },
     /* artwork (art_crop di Scryfall) del commander di un mazzo, se già conosciuto */
     cmdArt: function (d) { var c = d && d.kind === 'deck' && d.commander ? d.cards.filter(function (x) { return dkIsCmd(d, x); })[0] : null; return c ? IMG.pic(c.name, c.set, c.cn, 'art_crop') || '' : ''; }
@@ -8273,15 +8515,18 @@ window.CPA_COMMUNITY = {
   var LS = 'cpa:bd:v1';
   var esc = H.esc;
   var bd = null, resolver = null, seq = 0, runId = 0;
+  var DPIS = [300, 600, 900, 1200], AUTO_MIN = [0, 300, 600, 800, 1200];
 
   /* ---------- stato e preferenze ---------- */
   function fresh() {
-    return { source: 'paste', deckId: null, deckName: '', text: '', entries: [], opts: JSON.parse(JSON.stringify(P.DEFAULTS)), upBleed: '0', mpcDpi: 600,
-      tokens: false, tokList: [], tokSig: null, tokBusy: false, tokDirty: false, nobasic: false, busy: '', progress: '', page: 1, report: null, picker: null, pickList: null, presets: {}, presetName: '', msg: '' };
+    var dopts = JSON.parse(JSON.stringify(P.DEFAULTS)); dopts.fill = 'mirror';
+    return { source: 'paste', deckId: null, deckName: '', text: '', entries: [], opts: dopts, upBleed: '0', mpcDpi: 600,
+      tokens: false, tokList: [], tokSig: null, tokBusy: false, tokDirty: false, nobasic: false, busy: '', progress: '', page: 1, report: null, picker: null, pickList: null, presets: {}, presetName: '', msg: '',
+      autoMin: 600, autoOff: true, autoMsg: '', dirty: false, pickTab: 'sf', mpcS: null, mpcErr: '', mpcBusy: false, unit: 'mm', dzReady: false, dzTh: {}, commonBack: null };
   }
   function prefs() { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } }
   function savePrefs() {
-    try { localStorage.setItem(LS, JSON.stringify({ opts: bd.opts, upBleed: bd.upBleed, mpcDpi: bd.mpcDpi, tokens: bd.tokens, nobasic: bd.nobasic, presets: bd.presets })); } catch (e) { /* ignorato */ }
+    try { localStorage.setItem(LS, JSON.stringify({ opts: bd.opts, upBleed: bd.upBleed, mpcDpi: bd.mpcDpi, tokens: bd.tokens, nobasic: bd.nobasic, presets: bd.presets, autoMin: bd.autoMin, autoOff: bd.autoOff, unit: bd.unit, fillV: 2 })); } catch (e) { /* ignorato */ }
   }
   function init() {
     if (bd) return;
@@ -8289,7 +8534,11 @@ window.CPA_COMMUNITY = {
     var p = prefs();
     if (p.opts && typeof p.opts === 'object') for (var k in bd.opts) if (p.opts[k] !== undefined) bd.opts[k] = p.opts[k];
     if (p.upBleed != null) bd.upBleed = String(p.upBleed);
-    if (p.mpcDpi === 300 || p.mpcDpi === 600 || p.mpcDpi === 1200) bd.mpcDpi = p.mpcDpi;
+    if (DPIS.indexOf(p.mpcDpi) >= 0) bd.mpcDpi = p.mpcDpi;
+    if (AUTO_MIN.indexOf(p.autoMin) >= 0) bd.autoMin = p.autoMin;
+    if (p.autoOff === false) bd.autoOff = false;
+    if (p.unit === 'px') bd.unit = 'px';
+    if (p.fillV !== 2 && bd.opts.fill === 'auto') bd.opts.fill = 'mirror';   /* da 7.0 l'abbondanza di partenza estende l'immagine */
     bd.tokens = !!p.tokens; bd.nobasic = !!p.nobasic;
     if (p.presets && typeof p.presets === 'object') bd.presets = p.presets;
   }
@@ -8305,7 +8554,12 @@ window.CPA_COMMUNITY = {
   function available() { return H.available(); }
 
   /* ---------- carte ---------- */
-  function mkEntry(c) { var e = { id: ++seq, name: c.name, qty: c.qty == null ? 1 : c.qty, set: c.set || '', cn: c.cn || '', card: null, nf: false }; if (c.design) e.design = c.design; if (c.mpc) { e.mpc = c.mpc; e.mdpi = c.mdpi || 0; e.muo = c.muo ? 1 : 0; e.msrc = c.msrc || ''; } return e; }
+  function mkEntry(c) { var e = { id: ++seq, name: c.name, qty: c.qty == null ? 1 : c.qty, set: c.set || '', cn: c.cn || '', card: null, nf: false }; if (c.design) e.design = c.design; if (c.mpc) setMpcOn(e, c); return e; }
+  var MPCK = ['mpc', 'mdpi', 'muo', 'msrc', 'mnm', 'mauto'];
+  function setMpcOn(e, c) { e.mpc = c.mpc; e.mdpi = c.mdpi || 0; e.muo = c.muo ? 1 : 0; e.msrc = c.msrc || ''; e.mnm = c.mnm || ''; if (c.mauto) e.mauto = 1; else delete e.mauto; }
+  function clearMpcOn(e) { MPCK.forEach(function (k) { delete e[k]; }); if (e.fromMpc) { e.custom = null; e.fromMpc = false; e.mpcQ = 0; } }
+  function mark(e) { e.chg = 1; if (e.src) bd.dirty = true; }
+  function mpcSnap(e) { var o = {}; MPCK.forEach(function (k) { if (e[k] != null) o[k] = e[k]; }); return o; }
   /* Le carte con un design del Designer si stampano con l'immagine disegnata (angoli quadri, 300 dpi) al posto di quella di Scryfall. */
   function attachDesigns() {
     var D = window.CPADesigner, list = bd.entries.filter(function (e) { return e.design && !e.custom; });
@@ -8341,10 +8595,11 @@ window.CPA_COMMUNITY = {
     if (d) {
       bd.source = 'deck'; bd.deckId = d.id; bd.deckName = d.name;
       /* il sideboard c'è nell'elenco con 0 copie: per stamparlo basta alzare la quantità */
-      bd.entries = d.cards.map(mkEntry).concat((d.side || []).map(function (c) { var e = mkEntry(c); e.qty = 0; e.side = true; return e; }));
-      bd.page = 1; bd.report = null; bd.picker = null; bd.msg = '';
+      bd.entries = d.cards.map(function (c, i) { var e = mkEntry(c); e.src = { side: false, i: i }; return e; })
+        .concat((d.side || []).map(function (c, i) { var e = mkEntry(c); e.qty = 0; e.side = true; e.src = { side: true, i: i }; return e; }));
+      bd.page = 1; bd.report = null; bd.picker = null; bd.msg = ''; bd.autoMsg = ''; bd.dirty = false;
     } else {
-      bd.source = 'paste'; bd.deckId = null; bd.deckName = '';
+      bd.source = 'paste'; bd.deckId = null; bd.deckName = ''; bd.dirty = false;
       if (bd.report) bd.report = null;
     }
     bd.picker = null; bd.pickList = null; bd.tokList = []; bd.tokSig = null;
@@ -8437,7 +8692,9 @@ window.CPA_COMMUNITY = {
   /* ---------- stampe alternative ---------- */
   function openPicker(e) {
     if (bd.picker === e.id) { bd.picker = null; bd.pickList = null; H.render(); return; }
-    bd.picker = e.id; bd.pickList = 'load'; bd.pickQ = ''; bd.pickOnly = false; H.render();
+    bd.picker = e.id; bd.pickList = 'load'; bd.pickQ = ''; bd.pickOnly = false; bd.pickTab = e.design && !e.token && window.CPADesigner ? 'dz' : e.mpc && !e.token ? 'mpc' : 'sf'; bd.mpcS = null; bd.mpcErr = ''; bd.mpcBusy = false; H.render();
+    if (bd.pickTab === 'mpc') mpcSearch(e);
+    if (bd.pickTab === 'dz' && window.CPADesigner) window.CPADesigner.ready().then(function () { bd.dzReady = true; H.render(); });
     var my = e.id;
     var tk = e.token && e.card ? tloose(e.card) : '';
     getResolver().printings(e.card && e.card.name ? e.card.name.split(' // ')[0] : e.name, e.token ? { token: true, keep: tk ? function (c) { return tloose(c) === tk; } : null } : null).then(function (list) {
@@ -8471,10 +8728,192 @@ window.CPA_COMMUNITY = {
     if (p) p.setAttribute('aria-pressed', bd.pickOnly ? 'true' : 'false');
   }
   function closePicker() { if (bd && bd.picker != null) { bd.picker = null; bd.pickList = null; H.render(); } }
+  /* Toglie il design del Designer da una carta (e l'immagine che ne era uscita): torna a valere la stampa scelta. */
+  function dropDesign(e) {
+    if (e.design) delete e.design;
+    if (e.fromDesign) { e.custom = null; e.customBack = null; e.fromDesign = false; e.thumb = null; e.thumbBack = null; }
+  }
+  function dzPick(e, id) {
+    var D = window.CPADesigner; if (!D || !D.get(id)) return;
+    clearMpcOn(e); dropDesign(e);
+    if (e.custom && !e.fromDesign) { e.custom = null; e.customBack = null; e.thumb = null; e.thumbBack = null; }
+    e.design = id; e.nf = false;
+    bd.picker = null; bd.pickList = null; bd.mpcS = null; H.render();
+    attachDesigns().then(function () { H.render(); });
+  }
+  function dzOff(e) {
+    dropDesign(e); mark(e);
+    bd.picker = null; bd.pickList = null; H.render(); resolveAll();
+  }
+  /* design che sembrano della carta (stesso nome, o «alterazione di» questa carta) prima degli altri */
+  function dzSplit(e) {
+    var D = window.CPADesigner, k = C.keyOf(String(e.name || '').split(' // ')[0]), mine = [], rest = [];
+    (D ? D.list() : []).forEach(function (d) {
+      (C.keyOf(String(d.name || '').split(' // ')[0]) === k || (d.alterOf && C.keyOf(d.alterOf) === k) ? mine : rest).push(d);
+    });
+    return { mine: mine, rest: rest };
+  }
+  function dzItem(e, d) {
+    var cur = e.design === d.id;
+    return '<button class="bd-mp dzp' + (cur ? ' on' : '') + '" data-a="bd-dzpick" data-id="' + e.id + '" data-d="' + esc(d.id) + '" aria-label="' + esc('Design ' + (d.name || 'senza nome')) + '">' +
+      '<span class="bd-mimg"><img data-dz="' + esc(d.id) + '" alt=""' + (bd.dzTh[d.id] ? ' src="' + esc(bd.dzTh[d.id]) + '"' : '') + '>' + (cur ? '<i>In uso</i>' : '') + '</span>' +
+      '<b>' + esc(d.name || 'Senza nome') + '</b><small>' + (D_hasBack(d.id) ? 'fronte e retro' : 'Designer') + '</small></button>';
+  }
+  function D_hasBack(id) { var D = window.CPADesigner; return !!(D && D.hasBack && D.hasBack(id)); }
+  function dzTabHtml(e) {
+    if (!window.CPADesigner) return '<p class="bd-mwait">Il Designer non è disponibile su questo dispositivo.</p>';
+    if (!bd.dzReady) return '<p class="bd-mwait">Carico i tuoi design…</p>';
+    var sp = dzSplit(e);
+    if (!sp.mine.length && !sp.rest.length) return '<p class="bd-mwait">Non hai ancora nessun design: creane uno nel Designer e comparirà qui.</p>';
+    return '<p class="hint bd-phint">I proxy fatti nel Designer. Il design scelto sostituisce l’immagine di Scryfall nel PDF (solo qui: non cambia il mazzo).</p>' +
+      (sp.mine.length ? '<h3 class="bd-dzh">Per ' + esc(e.name) + '</h3><div class="bd-mgrid">' + sp.mine.map(function (d) { return dzItem(e, d); }).join('') + '</div>' : '') +
+      (sp.rest.length ? '<h3 class="bd-dzh">' + (sp.mine.length ? 'Altri design' : 'I tuoi design') + '</h3><div class="bd-mgrid">' + sp.rest.map(function (d) { return dzItem(e, d); }).join('') + '</div>' : '') +
+      (e.design ? '<div class="btns bd-mfoot"><button class="btn" data-a="bd-dzoff" data-id="' + e.id + '">Togli il design (torna a Scryfall)</button></div>' : '');
+  }
+  /* miniature dei design: disegnate una volta sola e tenute finché il Builder resta aperto */
+  function paintDz() {
+    var D = window.CPADesigner; if (!D || bd.pickTab !== 'dz') return;
+    [].slice.call(document.querySelectorAll('img[data-dz]')).forEach(function (im) {
+      var id = im.getAttribute('data-dz');
+      if (bd.dzTh[id]) { if (im.getAttribute('src') !== bd.dzTh[id]) im.src = bd.dzTh[id]; return; }
+      if (bd.dzTh['~' + id]) return; bd.dzTh['~' + id] = 1;
+      D.renderBlob(id, { type: 'image/jpeg', quality: 0.8, scale: 0.6 }).then(function (b) {
+        bd.dzTh[id] = URL.createObjectURL(b); var el = document.querySelector('img[data-dz="' + id + '"]'); if (el) el.src = bd.dzTh[id];
+      }, function () { delete bd.dzTh['~' + id]; });
+    });
+  }
   function pickPrint(e, i) {
     var it = Array.isArray(bd.pickList) && bd.pickList[i]; if (!it) return;
-    e.card = it.card; e.set = it.set; e.cn = it.cn; e.nf = false;
+    dropDesign(e);
+    e.card = it.card; e.set = it.set; e.cn = it.cn; e.nf = false; clearMpcOn(e); mark(e);
     bd.picker = null; bd.pickList = null; H.render(); if (!e.token) syncTokens();
+  }
+
+  /* ---------- MPC Fill per tutto l'elenco («arte preferita», come in Proxxied) ---------- */
+  function mpcApi() { return H.mpc ? H.mpc() : null; }
+  /* carte che la scelta automatica può toccare: non i token, non le immagini proprie o i design, non quelle che hanno già una stampa MPC */
+  function autoCands() { return bd.entries.filter(function (e) { return inc(e) && !e.token && !e.custom && !e.design && !e.mpc && !e.nf; }); }
+  function undoToast(msg, snaps) {
+    H.toast(msg, function () {
+      snaps.forEach(function (sn) { var e = entryById(sn.id); if (!e) return; clearMpcOn(e); if (sn.m.mpc) setMpcOn(e, sn.m); });
+      snaps.forEach(function (sn) { var e = entryById(sn.id); if (e) mark(e); });
+      bd.autoMsg = ''; H.render(); resolveAll();
+    });
+  }
+  function autoMpc() {
+    var m = mpcApi(), list = autoCands();
+    if (!m || bd.busy || !list.length) return;
+    var my = ++runId;
+    bd.busy = 'mpc'; bd.autoMsg = ''; bd.progress = 'Cerco su MPC Fill: ' + list.length + (list.length === 1 ? ' carta' : ' carte') + '…'; softRender();
+    m.searchMany(list.map(function (e) { return e.name; }), { minDpi: bd.autoMin, top: 20 }, function (p) {
+      if (my !== runId) return;
+      bd.progress = 'Cerco su MPC Fill: passo ' + p.done + ' di ' + Math.max(p.total, p.done);
+      var el = document.getElementById('bd-prog'); if (el) el.textContent = bd.progress;
+    }).then(function (byQ) {
+      if (my !== runId) return;
+      var M = window.CPAMpc, snaps = [], got = 0, none = 0, uo = 0;
+      list.forEach(function (e) {
+        var c = M.best(byQ[M.queryName(e.name)] || [], { minDpi: bd.autoMin, official: bd.autoOff });
+        if (!c) { none++; return; }
+        snaps.push({ id: e.id, m: mpcSnap(e) });
+        setMpcOn(e, { mpc: c.id, mdpi: c.dpi, muo: c.unofficial ? 1 : 0, msrc: c.src, mnm: c.name, mauto: 1 });
+        got++; if (c.unofficial) uo++; mark(e);
+      });
+      bd.busy = ''; bd.progress = '';
+      bd.autoMsg = got ? plural(got, 'carta ora usa', 'carte ora usano') + ' una stampa MPC Fill' + (uo ? ' (' + plural(uo, 'non ufficiale', 'non ufficiali') + ')' : '') + '.' +
+        (none ? ' ' + (none === 1 ? 'Una è rimasta' : none + ' sono rimaste') + ' su Scryfall: nessuna stampa adatta' + (bd.autoMin ? ' da almeno ' + bd.autoMin + ' dpi' : '') + (bd.autoOff ? ' tra le ufficiali' : '') + '.' : '') +
+        ' Per cambiarne una tocca «Stampa…».' : 'Nessuna carta trovata su MPC Fill con questi filtri: restano tutte su Scryfall.';
+      softRender();
+      if (got) undoToast(plural(got, 'stampa MPC Fill scelta', 'stampe MPC Fill scelte') + ' in automatico.', snaps);
+    }, function (err) {
+      if (my !== runId) return;
+      var msg = (err && err.message) || 'Non riesco a contattare MPC Fill.';
+      bd.busy = ''; bd.progress = ''; bd.autoMsg = msg;
+      H.toast(msg, null, true); softRender();
+    });
+  }
+  function clearAllMpc() {
+    var list = bd.entries.filter(function (e) { return e.mpc; }); if (!list.length || bd.busy) return;
+    var snaps = list.map(function (e) { return { id: e.id, m: mpcSnap(e) }; });
+    list.forEach(function (e) { clearMpcOn(e); mark(e); });
+    bd.autoMsg = ''; H.render(); resolveAll();
+    undoToast(plural(list.length, 'carta torna', 'carte tornano') + ' alle immagini di Scryfall.', snaps);
+  }
+  /* Le scelte fatte qui (stampa Scryfall o MPC) si possono riportare nel mazzo da cui viene l'elenco. */
+  function saveToDeck() {
+    if (bd.source !== 'deck' || !bd.deckId || !H.saveRows) return;
+    var rows = bd.entries.filter(function (e) { return e.src && e.chg && (!e.custom || e.fromMpc); }).map(function (e) {
+      var r = { side: e.src.side, i: e.src.i, name: e.name, set: String(e.set || '').toUpperCase(), cn: String(e.cn || '') };
+      if (e.mpc) Object.assign(r, { mpc: e.mpc, mdpi: e.mdpi, muo: e.muo, msrc: e.msrc, mnm: e.mnm });
+      return r;
+    });
+    var n = H.saveRows(bd.deckId, rows, 'Stampe salvate nel mazzo «' + bd.deckName + '».');
+    bd.entries.forEach(function (e) { delete e.chg; }); bd.dirty = false; H.render();
+  }
+
+  /* Scheda «MPC Fill» della finestra delle stampe: le stampe della comunità di una sola carta. */
+  function mpcSearch(e) {
+    var m = mpcApi(); if (!m) return;
+    var my = e.id; bd.mpcBusy = true; bd.mpcErr = ''; bd.mpcS = null; H.render();
+    m.search(e.name, { minDpi: 0 }).then(function (s) { return m.more(s, 40); }).then(function (s) {
+      if (bd.picker !== my) return; bd.mpcBusy = false; bd.mpcS = s; H.render();
+    }, function (err) { if (bd.picker !== my) return; bd.mpcBusy = false; bd.mpcErr = (err && err.message) || 'Non riesco a contattare MPC Fill.'; H.render(); });
+  }
+  function mpcMore(e) {
+    var m = mpcApi(), s = bd.mpcS; if (!m || !s || bd.mpcBusy) return;
+    var my = e.id; bd.mpcBusy = true; H.render();
+    m.more(s, 40).then(function () { if (bd.picker !== my) return; bd.mpcBusy = false; H.render(); }, function () { if (bd.picker !== my) return; bd.mpcBusy = false; H.render(); });
+  }
+  function mpcView() {
+    var s = bd.mpcS; if (!s) return [];
+    return s.cards.slice().sort(function (a, b) { return (a.unofficial ? 1 : 0) - (b.unofficial ? 1 : 0) || (b.dpi || 0) - (a.dpi || 0); });
+  }
+  function mpcPickIn(e, i) {
+    var c = mpcView()[i]; if (!c) return;
+    dropDesign(e);
+    setMpcOn(e, { mpc: c.id, mdpi: c.dpi, muo: c.unofficial ? 1 : 0, msrc: c.src, mnm: c.name });
+    if (e.fromMpc) { e.custom = null; e.fromMpc = false; e.mpcQ = 0; }
+    mark(e);
+    bd.picker = null; bd.pickList = null; bd.mpcS = null; H.render();
+  }
+  function mpcToScryfall(e) {
+    clearMpcOn(e); mark(e);
+    bd.picker = null; bd.pickList = null; bd.mpcS = null; H.render(); resolveAll();
+  }
+  function dpiCls(d) { return d >= 1000 ? 'hi' : d >= 600 ? 'mid' : d >= 300 ? 'ok' : ''; }
+  function mpcTabHtml(e) {
+    if (!mpcApi()) return '<p class="bd-mwait">Le stampe di MPC Fill si cercano solo nell’app per Windows o Android: da una pagina web il sito le blocca.</p>';
+    if (bd.mpcErr) return '<p class="bd-mwait">' + esc(bd.mpcErr) + '</p><div class="btns bd-mfoot"><button class="btn" data-a="bd-mpcgo" data-id="' + e.id + '">Riprova</button></div>';
+    var s = bd.mpcS; if (!s) return '<p class="bd-mwait">Cerco «' + esc(e.name) + '» su MPC Fill…</p>';
+    var view = mpcView();
+    if (!view.length) return '<p class="bd-mwait">Su MPC Fill non c’è nessuna stampa di questa carta.</p>';
+    var left = s.total - s.next;
+    return (mpcApi().offline ? '<p class="hint bd-phint">Versione web: qui compaiono le stampe migliori di ogni carta (indice del sito). L’elenco completo si cerca nell’app per Windows o Android.</p>' : '') + '<p class="hint bd-phint">Stampe della comunità: in alto la risoluzione. Il bollino rosso segna arte o cornice fatte dai fan. Prima le ufficiali, poi per dpi.</p>' +
+      '<div class="bd-mgrid">' + view.map(function (c, i) {
+        var cur = e.mpc === c.id;
+        return '<button class="bd-mp mpcp' + (cur ? ' on' : '') + (c.unofficial ? ' uo' : '') + '" data-a="bd-mpcpick" data-id="' + e.id + '" data-n="' + i + '" aria-label="' + esc(c.name + ' · ' + (c.dpi || '?') + ' dpi' + (c.unofficial ? ' · non ufficiale' : '')) + '">' +
+          '<span class="bd-mimg mpc"><img src="' + esc(window.CPAMpc.thumbUrl(c.id)) + '" alt="" loading="lazy">' + (cur ? '<i>In uso</i>' : '') +
+          (c.dpi ? '<em class="dpi ' + dpiCls(c.dpi) + '">' + c.dpi + ' dpi</em>' : '') + (c.unofficial ? '<em class="uob">non ufficiale</em>' : '') + '</span>' +
+          '<b>' + esc(c.src || 'MPC Fill') + '</b><small>' + esc(c.name) + '</small></button>';
+      }).join('') + '</div>' +
+      (left > 0 ? '<div class="btns bd-mfoot"><button class="btn" data-a="bd-mpcmore" data-id="' + e.id + '"' + (bd.mpcBusy ? ' disabled' : '') + '>' + (bd.mpcBusy ? 'Carico…' : 'Carica altre (' + left + ')') + '</button></div>' : '');
+  }
+  function autoPanel() {
+    var cands = autoCands(), withMpc = bd.entries.filter(function (e) { return e.mpc; }).length, m = mpcApi(), busy = !!bd.busy;
+    if (!bd.entries.length) return '';
+    var h = '<div class="bd-auto"><p class="bd-auto-t"><b>Arte preferita</b> · Scryfall (scansioni delle carte vere) o MPC Fill (immagini della comunità, fino a 1200 dpi)</p>';
+    if (!m) h += '<p class="hint">Le stampe di MPC Fill si cercano solo nell’app per Windows o Android: da una pagina web il sito le blocca. Qui le carte usano Scryfall.</p>';
+    else {
+      h += '<div class="bd-auto-c"><label class="lbl">Risoluzione minima<select class="select" data-c="bd-amin">' + [[0, 'Qualsiasi'], [300, '300 dpi o più'], [600, '600 dpi o più'], [800, '800 dpi o più'], [1200, '1200 dpi']].map(function (o) {
+        return '<option value="' + o[0] + '"' + (o[0] === bd.autoMin ? ' selected' : '') + '>' + o[1] + '</option>';
+      }).join('') + '</select></label>' + chk('autoOff', 'Solo stampe ufficiali (niente arte dei fan)', bd.autoOff, 'bd-aoff') + '</div>' +
+        '<div class="btns"><button class="btn primary" data-a="bd-auto"' + (busy || !cands.length ? ' disabled' : '') + '>' + (cands.length ? 'Usa MPC Fill per ' + plural(cands.length, 'carta', 'carte') : 'Tutte le carte hanno già una stampa scelta') + '</button>' +
+        (withMpc ? '<button class="btn" data-a="bd-noauto"' + (busy ? ' disabled' : '') + '>Torna a Scryfall per tutte</button>' : '') + '</div>' +
+        '<p class="hint">Sceglie per ogni carta la stampa con più dpi' + (bd.autoOff ? ' tra quelle ufficiali' : '') + '; se non ce n’è una adatta la carta resta su Scryfall. Dopo puoi cambiarle una per una con «Stampa…». Non tocca token, tue immagini e design.</p>';
+    }
+    if (bd.autoMsg) h += '<p class="bd-auto-r" role="status">' + esc(bd.autoMsg) + '</p>';
+    if (bd.source === 'deck' && bd.dirty) h += '<div class="btns"><button class="btn" data-a="bd-save">Salva queste stampe nel mazzo</button><span class="hint">Altrimenti valgono solo per questo PDF.</span></div>';
+    return h + '</div>';
   }
 
   /* ---------- file propri ---------- */
@@ -8496,6 +8935,43 @@ window.CPA_COMMUNITY = {
       }, function (err) { H.toast('«' + f.name + '»: ' + (err && err.message ? err.message : 'immagine non leggibile') + '.'); })
         .then(function () { if (--pending === 0) H.render(); });
     });
+  }
+
+  /* ---------- retro comune per tutte le carte ---------- */
+  /* Un solo retro (immagine tua o design del Designer) dietro ogni carta che non ne ha già uno: restano com'è le carte a due facce e quelle con un retro scelto a mano. */
+  function setCommonBack(img, thumb, design) {
+    bd.commonBack = { img: img, thumb: thumb, design: design || '' };
+    if (bd.opts.duplex === 'none') { bd.opts.duplex = 'long'; savePrefs(); }
+    H.render();
+  }
+  function commonFile(file) {
+    X.fromFile(file, P.parseJpeg).then(function (img) {
+      var th = null; try { th = URL.createObjectURL(file); } catch (er) { th = null; }
+      setCommonBack(img, th, '');
+    }, function (err) { H.toast('«' + file.name + '»: ' + (err && err.message ? err.message : 'immagine non leggibile') + '.'); });
+  }
+  function commonDesign(id) {
+    var D = window.CPADesigner; if (!D || !id) return;
+    D.renderBlob(id, { type: 'image/jpeg', quality: 0.95, square: true }).then(function (blob) {
+      return X.fromFile(blob, P.parseJpeg).then(function (img) { var th = null; try { th = URL.createObjectURL(blob); } catch (er) { th = null; } setCommonBack(img, th, id); });
+    }).catch(function () { H.toast('Non riesco a usare questo design come retro.'); });
+  }
+  function commonBleed() { var c = bd.commonBack; if (c) c.img.bleed = c.design ? 0 : upMm(); return c; }
+  function withCommonBack(items) {
+    var c = commonBleed(); if (!c) return items;
+    items.forEach(function (it) { if (!it.back) { it.back = c.img; it.backName = 'Retro'; } });
+    return items;
+  }
+  function commonBackHtml() {
+    var c = bd.commonBack, D = window.CPADesigner, des = D && bd.dzReady ? D.list() : [];
+    if (D && !bd.dzReady) D.ready().then(function () { bd.dzReady = true; H.render(); }, function () { bd.dzReady = true; });
+    return '<section class="panel bd-cb"><h2>Retro per tutte le carte</h2>' +
+      '<p class="hint">Un solo retro dietro ogni carta. Le carte che si trasformano tengono il loro retro, e quelle con un retro scelto a mano il loro. Si stampa fronte-retro: i retri escono su pagine a parte, già specchiati.</p>' +
+      (c && bd.opts.duplex === 'none' ? '<p class="bd-warn"><small>Con «Retro delle carte doppie: come carta a parte» il retro uscirebbe come una carta in più: scegli fronte-retro.</small></p>' : '') +
+      (c ? '<div class="bd-cbrow"><span class="bd-cbth"><img src="' + esc(c.thumb || '') + '" alt="Retro scelto"></span><span><b>' + (c.design ? 'Design del Designer' : 'Tua immagine') + '</b></span>' +
+        '<button class="btn small danger" data-a="bd-cboff">Togli</button></div>' : '') +
+      '<div class="btns"><label class="btn small">' + (c ? 'Cambia immagine' : 'Scegli un’immagine') + '<input type="file" accept="image/*" hidden data-c="bd-cbfile"></label>' +
+      (des.length ? '<label class="lbl bd-cbsel">Oppure dal Designer<select class="select" data-c="bd-cbdz"><option value="">— scegli un design —</option>' + des.map(function (d) { return '<option value="' + esc(d.id) + '"' + (c && c.design === d.id ? ' selected' : '') + '>' + esc(d.name || 'Senza nome') + '</option>'; }).join('') + '</select></label>' : '') + '</div></section>';
   }
 
   /* ---------- generazione ---------- */
@@ -8523,10 +8999,12 @@ window.CPA_COMMUNITY = {
   function loadMpc() {
     var M = window.CPAMpc, list = M ? mpcPending() : [];
     if (!list.length) return Promise.resolve();
-    var px = M.pxForDpi(bd.mpcDpi), done = 0, bad = 0, i = 0;
+    var done = 0, bad = 0, i = 0;
+    /* non si chiede a Google più risoluzione di quella dell'originale: sarebbe solo un ingrandimento più pesante */
+    function pxOf(e) { return M.pxForDpi(e.mdpi > 0 ? Math.min(bd.mpcDpi, e.mdpi) : bd.mpcDpi); }
     function one() {
       var e = list[i++]; if (!e) return Promise.resolve();
-      return mpcBlob(M.imageUrl(e.mpc, px)).then(function (blob) { return X.fromFile(blob, P.parseJpeg); }).then(function (img) {
+      return mpcBlob(M.imageUrl(e.mpc, pxOf(e))).then(function (blob) { return X.fromFile(blob, P.parseJpeg); }).then(function (img) {
         e.custom = img; e.fromMpc = true; e.mpcQ = bd.mpcDpi; e.mpcFail = false;
       }).catch(function () { e.custom = null; e.fromMpc = false; e.mpcFail = true; bad++; }).then(function () {
         done++; bd.progress = 'Scarico le stampe MPC Fill: ' + done + ' / ' + list.length;
@@ -8545,10 +9023,10 @@ window.CPA_COMMUNITY = {
     var list = bd.entries.filter(function (e) { return inc(e) && e.mpc; });
     if (!list.length) return '';
     var uo = list.filter(function (e) { return e.muo; }).length, q = bd.mpcDpi, n = list.reduce(function (t, e) { return t + e.qty; }, 0);
-    var mbEach = q >= 1200 ? 5 : q >= 600 ? 1.6 : 0.5, est = Math.round(list.length * mbEach);
-    return '<div class="bd-mpc"><label class="lbl">Qualità delle stampe MPC Fill<select class="select" data-c="bd-mpcq">' + [[300, '300 dpi · leggero'], [600, '600 dpi · consigliato'], [1200, '1200 dpi · massimo']].map(function (o) {
+    var mbEach = q >= 1200 ? 5 : q >= 900 ? 3.2 : q >= 600 ? 1.6 : 0.5, est = Math.round(list.length * mbEach);
+    return '<div class="bd-mpc"><label class="lbl">Qualità delle stampe MPC Fill<select class="select" data-c="bd-mpcq">' + [[300, '300 dpi · leggero'], [600, '600 dpi · consigliato'], [900, '900 dpi · alta, a occhio come 1200'], [1200, '1200 dpi · massimo']].map(function (o) {
       return '<option value="' + o[0] + '"' + (o[0] === q ? ' selected' : '') + '>' + o[1] + '</option>';
-    }).join('') + '</select></label><p class="hint">' + plural(list.length, 'carta usa', 'carte usano') + ' una stampa della comunità (' + n + ' copie): l’immagine si scarica da Google a ' + q + ' dpi, con 3 mm di abbondanza già compresi. PDF stimato: circa ' + est + ' MB' + (q >= 1200 && list.length > 25 ? ' — molto pesante, meglio 600 dpi' : '') + '.' +
+    }).join('') + '</select></label><p class="hint">' + plural(list.length, 'carta usa', 'carte usano') + ' una stampa della comunità (' + n + ' copie): l’immagine si scarica da Google a ' + q + ' dpi (o meno, se l’originale ne ha meno), con 3 mm di abbondanza già compresi. PDF stimato: circa ' + est + ' MB' + (q >= 900 && list.length > 25 ? ' — molto pesante, ' + (q >= 1200 ? 'a occhio 900 dpi non si distingue' : 'se la stampante fatica scendi a 600 dpi') : '') + '.' +
       (uo ? ' <b>' + plural(uo, 'stampa è non ufficiale', 'stampe sono non ufficiali') + '</b> (arte o cornice fatte dalla comunità).' : '') + '</p></div>';
   }
 
@@ -8593,7 +9071,7 @@ window.CPA_COMMUNITY = {
     if (bd.busy) return;
     prepareJob('Preparo il PDF…').then(function (res) {
       bd.progress = 'Impagino…'; var out;
-      try { out = P.build(bd.opts, res.items); } catch (e) { return fail(e); }
+      try { out = P.build(bd.opts, withCommonBack(res.items)); } catch (e) { return fail(e); }
       return H.download(fileName('.pdf'), out.bytes, 'application/pdf').then(function (ok) {
         var mb = (out.bytes.length / 1048576).toFixed(1).replace('.', ',');
         finish(ok === false ? 'Non sono riuscito a salvare il file.' : 'PDF creato: ' + plural(out.pages, 'pagina', 'pagine') + (out.pages !== out.totalPages ? ' (su ' + out.totalPages + ')' : '') + ', ' + mb + ' MB' + (ok === 'declined' ? ' (download annullato)' : '') + '.', describe(res));
@@ -8638,6 +9116,7 @@ window.CPA_COMMUNITY = {
       else front = { thumb: fs[0] ? fs[0].url : '', width: 488, height: 680, border: bord };
       if (e.customBack) back = { thumb: e.thumbBack || '', width: e.customBack.width, height: e.customBack.height, border: e.customBack.border, cornerPatch: false, bleed: up };
       else if (fs[1]) back = { thumb: fs[1].url, width: 488, height: 680, border: bord };
+      else if (bd.commonBack) back = { thumb: bd.commonBack.thumb || '', width: bd.commonBack.img.width, height: bd.commonBack.img.height, border: bd.commonBack.img.border, cornerPatch: false, bleed: bd.commonBack.design ? 0 : up };
       return { name: e.name, qty: e.qty, set: e.set, cn: e.cn, front: front, back: back, backName: fs[1] ? fs[1].name : '' };
     });
     return P.makePlan(bd.opts, items);
@@ -8681,12 +9160,33 @@ window.CPA_COMMUNITY = {
     var box = document.getElementById('bd-pv'); if (!box) return;
     box.innerHTML = previewInner(planNow()); drawPreview();
   }
-  function after() { init(); document.body.classList.toggle('bd-lock', bd.picker != null); drawPreview(); }
+  function after() {
+    init(); document.body.classList.toggle('bd-lock', bd.picker != null); drawPreview(); paintDz();
+    /* la guida resta aperta o chiusa anche quando la schermata si ridisegna (il clic arriva prima del cambio) */
+    var gd = document.querySelector('.bd-guide'), sm = gd && gd.querySelector('summary');
+    if (sm) sm.onclick = function () { bd.guideOpen = !gd.open; };
+  }
 
   /* ---------- campi del modulo ---------- */
   function val(k) { var v = bd.opts[k]; return v == null ? '' : v; }
+  /* Unità di misura: dentro tutto resta in millimetri; in modalità «px» i campi di lunghezza mostrano e leggono pixel a 300 dpi (come Proxxied). */
+  var PX_MM = 25.4 / 300, LEN = { pageW: 1, pageH: 1, cardW: 1, cardH: 1, gapX: 1, gapY: 1, margin: 1, bleed: 1, guideLength: 1, guideWidth: 1, offsetX: 1, offsetY: 1, backOffsetX: 1, backOffsetY: 1, uploadBleed: 1 };
+  function pxMode(k) { return bd.unit === 'px' && !!LEN[k]; }
+  function toNum(v) { var n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return n === n ? n : null; }
+  function showLen(k, v) {
+    if (!pxMode(k)) return v;
+    var n = toNum(v); return n == null ? v : String(Math.round(n / PX_MM * 10) / 10);
+  }
+  function readLen(k, v) {
+    if (!pxMode(k)) return v;
+    var n = toNum(v); return n == null ? v : String(Math.round(n * PX_MM * 1000) / 1000);
+  }
+  function mmTxt2(w, h) { var a = toNum(w), b = toNum(h); return a == null || b == null || bd.unit !== 'px' ? w + ' × ' + h + ' mm' : Math.round(a / PX_MM) + ' × ' + Math.round(b / PX_MM) + ' px'; }
+  function mmText(mm) { return bd.unit === 'px' ? Math.round(mm / PX_MM) + ' px' : mm + ' mm'; }
   function num(k, label, step, hint, up) {
-    return '<label class="lbl">' + label + '<input class="input" type="text" inputmode="decimal" data-c="' + (up ? 'bd-up' : 'bd-opt') + '" data-k="' + k + '" value="' + esc(up ? bd.upBleed : val(k)) + '"' + (step ? ' placeholder="' + step + '"' : '') + '>' + (hint ? '<span class="sub2">' + hint + '</span>' : '') + '</label>';
+    var kk = up ? 'uploadBleed' : k;
+    if (pxMode(kk)) label = label.replace('(mm)', '(px)');
+    return '<label class="lbl">' + label + '<input class="input" type="text" inputmode="decimal" data-c="' + (up ? 'bd-up' : 'bd-opt') + '" data-k="' + k + '" value="' + esc(showLen(kk, up ? bd.upBleed : val(k))) + '"' + (step ? ' placeholder="' + step + '"' : '') + '>' + (hint ? '<span class="sub2">' + hint + '</span>' : '') + '</label>';
   }
   function sel(k, label, opts) {
     return '<label class="lbl">' + label + '<select class="select" data-c="bd-opt" data-k="' + k + '">' + opts.map(function (o) {
@@ -8716,7 +9216,7 @@ window.CPA_COMMUNITY = {
       '<input class="input bd-q" type="number" min="0" max="99" inputmode="numeric" data-c="bd-qty" data-id="' + e.id + '" value="' + e.qty + '" aria-label="Quantità di ' + esc(e.name) + '">' +
       '<span class="bd-nm"><b>' + esc(e.name) + '</b><small>' + (e.side ? '<span class="tag">sideboard</span>' : '') + (tag ? '<span class="tag">' + esc(tag) + '</span>' : '') + (st ? '<span class="bd-st ' + cls + '">' + esc(st) + '</span>' : '') + '</small></span>' +
       '<span class="bd-acts">' +
-      (e.card && !e.custom && !e.mpc ? '<button class="btn small" data-a="bd-prints" data-id="' + e.id + '" aria-label="Scegli un’altra stampa di ' + esc(e.name) + '">Stampa…</button>' : '') +
+      ((e.card || e.mpc || e.fromDesign) && (!e.custom || e.fromDesign) && !(e.token && e.mpc) ? '<button class="btn small" data-a="bd-prints" data-id="' + e.id + '" aria-label="Scegli un’altra stampa di ' + esc(e.name) + '">Stampa…</button>' : '') +
       (e.token ? '' : '<label class="btn small">' + (e.custom ? 'Cambia' : 'Tua immagine') + '<input type="file" accept="image/*" hidden data-c="bd-file" data-id="' + e.id + '" data-side="front"></label>') +
       (e.custom && !e.token ? '<label class="btn small">' + (e.customBack ? 'Cambia retro' : 'Retro') + '<input type="file" accept="image/*" hidden data-c="bd-file" data-id="' + e.id + '" data-side="back"></label>' : '') +
       (e.token ? '' : '<button class="btn small danger" data-a="bd-del" data-id="' + e.id + '" aria-label="Togli ' + esc(e.name) + '">×</button>') + '</span></div>';
@@ -8726,8 +9226,14 @@ window.CPA_COMMUNITY = {
   /* Finestra per scegliere un'altra stampa: carte grandi e ben leggibili, con collezione, numero e anno. */
   function pickerHtml() {
     var e = bd.picker != null ? entryById(bd.picker) : null; if (!e) return '';
-    var list = bd.pickList, body;
-    if (list === 'load') body = '<p class="bd-mwait">Carico le stampe di ' + esc(e.name) + '…</p>';
+    var list = bd.pickList, body, tabs = '';
+    var tab = e.token ? 'sf' : bd.pickTab;
+    if (!e.token) tabs = '<div class="lb-tabs bd-mtabs" role="tablist"><button class="btn small' + (tab === 'sf' ? ' on' : '') + '" role="tab" aria-selected="' + (tab === 'sf') + '" data-a="bd-ptab" data-v="sf" data-id="' + e.id + '">Scryfall · ufficiali</button>' +
+      '<button class="btn small' + (tab === 'mpc' ? ' on' : '') + '" role="tab" aria-selected="' + (tab === 'mpc') + '" data-a="bd-ptab" data-v="mpc" data-id="' + e.id + '">MPC Fill · comunità</button>' +
+      (window.CPADesigner ? '<button class="btn small' + (tab === 'dz' ? ' on' : '') + '" role="tab" aria-selected="' + (tab === 'dz') + '" data-a="bd-ptab" data-v="dz" data-id="' + e.id + '">Designer · i tuoi proxy</button>' : '') + '</div>';
+    if (tab === 'dz') body = dzTabHtml(e);
+    else if (bd.pickTab === 'mpc' && !e.token) body = mpcTabHtml(e) + (e.mpc ? '<div class="btns bd-mfoot"><button class="btn" data-a="bd-mpcoff" data-id="' + e.id + '">Usa l’immagine di Scryfall</button></div>' : '');
+    else if (list === 'load') body = '<p class="bd-mwait">Carico le stampe di ' + esc(e.name) + '…</p>';
     else if (!Array.isArray(list) || !list.length) body = '<p class="bd-mwait">Non ho trovato altre stampe di questa carta.</p>';
     else {
       var ps = deckPset();
@@ -8737,8 +9243,8 @@ window.CPA_COMMUNITY = {
         '<div class="bd-mgrid">' + pickGridHtml(e, list) + '</div>';
     }
     return '<div class="bd-modal" data-a="bd-pclose" role="dialog" aria-modal="true" aria-label="Scegli la stampa"><div class="bd-mbox" data-a="bd-keep">' +
-      '<div class="bd-mhead"><div><h2>Scegli la stampa</h2><p>' + esc(e.name) + '<span id="bd-mcount">' + (Array.isArray(list) ? ' · ' + pickCountText(list) : '') + '</span></p></div>' +
-      '<button class="btn" data-a="bd-pclose">Chiudi</button></div>' + body + '</div></div>';
+      '<div class="bd-mhead"><div><h2>Scegli la stampa</h2><p>' + esc(e.name) + '<span id="bd-mcount">' + (bd.pickTab === 'dz' && !e.token ? '' : bd.pickTab === 'mpc' && !e.token ? (bd.mpcS ? ' · ' + plural(bd.mpcS.total, 'stampa MPC Fill', 'stampe MPC Fill') : '') : Array.isArray(list) ? ' · ' + pickCountText(list) : '') + '</span></p></div>' +
+      '<button class="btn" data-a="bd-pclose">Chiudi</button></div>' + tabs + body + '</div></div>';
   }
 
   function html() {
@@ -8755,7 +9261,7 @@ window.CPA_COMMUNITY = {
     var list = '<section class="panel"><div class="bd-head"><h2>Carte <span class="cnt">' + total() + '</span></h2><div class="bd-opts">' +
       chk('nobasic', 'Escludi le terre base', bd.nobasic, 'bd-top') + chk('tokens', 'Aggiungi i token', bd.tokens, 'bd-top') + '</div></div>' +
       (bd.source === 'deck' ? '<div class="btns"><label class="btn small">Aggiungi tue immagini<input type="file" accept="image/*" multiple hidden data-c="bd-addfiles"></label></div>' : '') +
-      mpcPanel() +
+      autoPanel() + mpcPanel() +
       '<div class="bd-list">' + (rows || '<p class="hint">Nessuna carta: incolla una lista e premi «Leggi la lista».</p>') + '</div></section>';
     if (bd.tokens) {
       list += '<section class="panel" id="bd-tok"><div class="bd-head"><h2>Token <span class="cnt">' + tokTotal() + '</span></h2></div>' +
@@ -8765,17 +9271,18 @@ window.CPA_COMMUNITY = {
     }
 
     var page = '<section class="panel"><h2>Foglio e carte</h2><div class="bd-grid">' +
+      '<label class="lbl">Unità di misura<select class="select" data-c="bd-unit"><option value="mm"' + (bd.unit === 'mm' ? ' selected' : '') + '>Millimetri (mm)</option><option value="px"' + (bd.unit === 'px' ? ' selected' : '') + '>Pixel (px, a 300 dpi)</option></select><span class="sub2">vale per tutte le misure qui sotto; 1 mm = 11,8 px</span></label>' +
       sel('paper', 'Carta', papers()) + sel('orientation', 'Orientamento', [['portrait', 'Verticale'], ['landscape', 'Orizzontale']]) +
       (o.paper === 'custom' ? num('pageW', 'Larghezza foglio (mm)') + num('pageH', 'Altezza foglio (mm)') : '') +
       sel('card', 'Misura carta', cardSizes()) + (o.card === 'custom' ? num('cardW', 'Larghezza carta (mm)') + num('cardH', 'Altezza carta (mm)') : '') +
       num('cols', 'Colonne', 'auto', '0 = quante ne entrano') + num('rows', 'Righe', 'auto', '0 = quante ne entrano') +
       num('gapX', 'Spazio orizzontale (mm)') + num('gapY', 'Spazio verticale (mm)') + num('margin', 'Margine minimo (mm)', '', 'per il calcolo automatico') +
       '</div>' + chk('rotateCards', 'Ruota le carte di 90°', o.rotateCards) +
-      '<p class="hint">Griglia: <b>' + g.cols + ' × ' + g.rows + '</b> (' + g.perPage + ' per foglio) · carta ' + o.cardW + ' × ' + o.cardH + ' mm</p></section>';
+      '<p class="hint">Griglia: <b>' + g.cols + ' × ' + g.rows + '</b> (' + g.perPage + ' per foglio) · carta ' + mmTxt2(o.cardW, o.cardH) + '</p></section>';
 
     var cut = '<section class="panel"><h2>Taglio</h2><div class="bd-grid">' +
-      num('bleed', 'Abbondanza (mm)', '', 'bordo extra attorno alla carta') +
-      sel('fill', 'Colore abbondanza', [['auto', 'Come il bordo della carta'], ['#000000', 'Nero'], ['#ffffff', 'Bianco']]) +
+      num('bleed', 'Abbondanza (mm)', '', 'bordo extra attorno alla carta: 1 mm basta per tagliare a mano, le tipografie di solito ne chiedono 3') +
+      sel('fill', 'Riempimento abbondanza', [['auto', 'Come il bordo della carta'], ['mirror', 'Estendi l’immagine (specchio)'], ['#000000', 'Nero'], ['#ffffff', 'Bianco']]) +
       sel('corners', 'Angoli delle carte', [['keep', 'Arrotondati (come l’immagine)'], ['crop', 'Quadrati: ingrandisce ~3% e ritaglia'], ['black', 'Arrotondati, riempi di nero'], ['white', 'Arrotondati, riempi di bianco']]) +
       sel('guides', 'Guide di taglio', [['crop', 'Segni agli angoli'], ['lines', 'Linee tra le carte'], ['none', 'Nessuna']]) +
       (o.guides !== 'none' ? num('guideLength', 'Lunghezza segni (mm)') + num('guideWidth', 'Spessore (mm)') +
@@ -8793,7 +9300,15 @@ window.CPA_COMMUNITY = {
       '</div>' + (o.duplex !== 'none' ? chk('interleave', 'Alterna fronte e retro (stampa fronte-retro automatica)', o.interleave) : '') +
       chk('decklist', 'Aggiungi una pagina con la lista delle carte', o.decklist) +
       '<div class="btns"><button class="btn small" data-a="bd-test">Scarica la pagina di prova</button></div>' +
-      '<p class="hint">Stampa sempre al 100% («dimensioni reali»), mai «adatta alla pagina». La pagina di prova ha un righello e una barra da 100 mm per controllarlo.</p></section>';
+      '<p class="hint">Stampa sempre al 100% («dimensioni reali»), mai «adatta alla pagina». La pagina di prova ha un righello e una barra da 100 mm per controllarlo.</p>' +
+      '<details class="bd-guide"' + (bd.guideOpen ? ' open' : '') + '><summary>Come stampare bene, passo per passo</summary><ol>' +
+      '<li><b>Apri il PDF con Adobe Acrobat Reader</b> (gratis, Windows e Mac). Le anteprime di sistema, soprattutto Anteprima su Mac, a volte ridimensionano la pagina senza dirlo.</li>' +
+      '<li><b>Aggiorna il driver della stampante</b> dal sito del produttore (cerca modello + «driver»). I driver generici spesso nascondono qualità e tipo di carta; su Mac, in Impostazioni › Stampanti e scanner, sotto «Opzioni e forniture» devono comparire le opzioni del produttore.</li>' +
+      '<li>Nella finestra di stampa: <b>formato carta</b> uguale a quello scelto qui (A4 o Letter), <b>dimensioni effettive / 100%</b>, niente «adatta» né «riduci pagine troppo grandi».</li>' +
+      '<li><b>Qualità alta</b> e il <b>tipo di carta</b> giusto (opaca o fotografica): cambia quanto inchiostro mette la stampante.</li>' +
+      '<li>Stampa prima la <b>pagina di prova</b> e misura la barra da 100 mm. Se le carte escono spostate, correggi con «Sposta a destra / in basso».</li>' +
+      '<li>Fronte-retro: prova con un solo foglio e controlla in controluce che fronte e retro combacino; se no, usa «Retro: sposta».</li>' +
+      '</ol></details></section>';
 
     var names = Object.keys(bd.presets).sort();
     var pre = '<section class="panel"><h2>Impostazioni salvate</h2><div class="bd-pre"><input class="input" data-c="bd-pname" placeholder="Nome (es. A4 con taglio a mano)" value="' + esc(bd.presetName) + '"><button class="btn small" data-a="bd-psave">Salva</button></div>' +
@@ -8805,14 +9320,14 @@ window.CPA_COMMUNITY = {
     var na = available() ? '' : '<div class="bd-warn"><p>Il builder scarica le immagini da Scryfall e dentro Claude non può farlo: usa l’app per Windows, per Android o la versione web.</p></div>';
 
     var main = '<section class="panel bd-go"><div><b>' + plural(total() + (bd.tokens ? tokTotal() : 0), 'carta', 'carte') + (bd.tokens && tokTotal() ? ' (di cui ' + plural(tokTotal(), 'token', 'token') + ')' : '') + ' · ' + plural(plan.counts.pages, 'pagina', 'pagine') + '</b><span class="hint"> ' +
-      (plan.counts.backs ? 'con ' + plural(plan.counts.backs, 'pagina di retro', 'pagine di retro') + ' · ' : '') + o.pageW + ' × ' + o.pageH + ' mm</span></div>' + warn +
+      (plan.counts.backs ? 'con ' + plural(plan.counts.backs, 'pagina di retro', 'pagine di retro') + ' · ' : '') + mmTxt2(o.pageW, o.pageH) + '</span></div>' + warn +
       '<div class="btns"><button class="btn primary" data-a="bd-go"' + (busy || !cards.length || !available() ? ' disabled' : '') + '>Genera il PDF</button>' +
       '<button class="btn" data-a="bd-zip"' + (busy || !cards.length || !available() ? ' disabled' : '') + '>Scarica le immagini (.zip)</button></div>' +
       '<p class="hint" id="bd-prog" role="status">' + esc(bd.progress) + '</p>' + rep + '</section>';
 
     var back = bd.source === 'deck' ? '<button class="back" data-a="open-deck" data-id="' + esc(bd.deckId) + '">← Mazzo</button>' : '';
     return '<header class="vh">' + back + '<h1>' + title + '</h1></header>' + na + sourceBox + list +
-      '<div class="bd-cols"><div class="bd-form">' + page + cut + prn + pre + '</div><div class="bd-side"><section class="panel"><h2>Anteprima</h2><div id="bd-pv">' + previewInner(plan) + '</div></section>' + main + '</div></div>' +
+      '<div class="bd-cols"><div class="bd-form">' + page + cut + commonBackHtml() + prn + pre + '</div><div class="bd-side"><section class="panel"><h2>Anteprima</h2><div id="bd-pv">' + previewInner(plan) + '</div></section>' + main + '</div></div>' +
       pickerHtml() + '<p class="hint" style="margin-top:18px">Le immagini sono quelle di Scryfall, senza ritocchi (nome dell’artista e copyright restano visibili) e senza filigrana. Stampa solo per uso personale: le carte Magic sono © Wizards of the Coast.</p>';
   }
 
@@ -8833,6 +9348,21 @@ window.CPA_COMMUNITY = {
       case 'bd-pclose': closePicker(); break;
       case 'bd-ponly': bd.pickOnly = !bd.pickOnly; paintPicker(); break;
       case 'bd-keep': break;
+      case 'bd-auto': autoMpc(); break;
+      case 'bd-noauto': clearAllMpc(); break;
+      case 'bd-save': saveToDeck(); break;
+      case 'bd-ptab': if (e) {
+        bd.pickTab = el.dataset.v === 'mpc' ? 'mpc' : el.dataset.v === 'dz' && window.CPADesigner ? 'dz' : 'sf'; H.render();
+        if (bd.pickTab === 'mpc' && !bd.mpcS && !bd.mpcBusy) mpcSearch(e);
+        if (bd.pickTab === 'dz' && !bd.dzReady) window.CPADesigner.ready().then(function () { bd.dzReady = true; H.render(); }, function () { bd.dzReady = true; H.render(); });
+      } break;
+      case 'bd-dzpick': if (e) dzPick(e, el.dataset.d); break;
+      case 'bd-dzoff': if (e) dzOff(e); break;
+      case 'bd-cboff': bd.commonBack = null; H.render(); break;
+      case 'bd-mpcgo': if (e) mpcSearch(e); break;
+      case 'bd-mpcmore': if (e) mpcMore(e); break;
+      case 'bd-mpcpick': if (e) mpcPickIn(e, parseInt(el.dataset.n, 10)); break;
+      case 'bd-mpcoff': if (e) mpcToScryfall(e); break;
       case 'bd-psave':
         var nm = (bd.presetName || '').trim();
         if (!nm) { H.toast('Dai un nome alle impostazioni per salvarle.'); break; }
@@ -8851,16 +9381,21 @@ window.CPA_COMMUNITY = {
     if (c === 'bd-text') bd.text = el.value;
     else if (c === 'bd-pname') bd.presetName = el.value;
     else if (c === 'bd-pq') { bd.pickQ = el.value; paintPicker(); }
-    else if (c === 'bd-opt') { bd.opts[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value; schedulePreview(); }
-    else if (c === 'bd-up') { bd.upBleed = el.value; schedulePreview(); }
+    else if (c === 'bd-opt') { bd.opts[el.dataset.k] = el.type === 'checkbox' ? el.checked : readLen(el.dataset.k, el.value); schedulePreview(); }
+    else if (c === 'bd-up') { bd.upBleed = readLen('uploadBleed', el.value); schedulePreview(); }
   }
   function change(c, el) {
     init();
     var e = el.dataset.id ? entryById(el.dataset.id) : null;
     switch (c) {
-      case 'bd-opt': bd.opts[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value; savePrefs(); H.render(); break;
-      case 'bd-up': bd.upBleed = el.value; savePrefs(); H.render(); break;
-      case 'bd-mpcq': bd.mpcDpi = [300, 600, 1200].indexOf(parseInt(el.value, 10)) >= 0 ? parseInt(el.value, 10) : 600; savePrefs(); H.render(); break;
+      case 'bd-opt': bd.opts[el.dataset.k] = el.type === 'checkbox' ? el.checked : readLen(el.dataset.k, el.value); savePrefs(); H.render(); break;
+      case 'bd-up': bd.upBleed = readLen('uploadBleed', el.value); savePrefs(); H.render(); break;
+      case 'bd-cbfile': if (el.files && el.files[0]) commonFile(el.files[0]); break;
+      case 'bd-cbdz': if (el.value) commonDesign(el.value); break;
+      case 'bd-unit': bd.unit = el.value === 'px' ? 'px' : 'mm'; savePrefs(); H.render(); break;
+      case 'bd-mpcq': bd.mpcDpi = DPIS.indexOf(parseInt(el.value, 10)) >= 0 ? parseInt(el.value, 10) : 600; savePrefs(); H.render(); break;
+      case 'bd-amin': bd.autoMin = AUTO_MIN.indexOf(parseInt(el.value, 10)) >= 0 ? parseInt(el.value, 10) : 600; savePrefs(); break;
+      case 'bd-aoff': bd.autoOff = !!el.checked; savePrefs(); H.render(); break;
       case 'bd-top': bd[el.dataset.k] = el.checked; savePrefs(); H.render(); if (el.dataset.k === 'tokens' || el.dataset.k === 'nobasic') { bd.tokSig = null; syncTokens(); } break;
       case 'bd-qty': if (e) { var q = parseInt(el.value, 10); e.qty = isFinite(q) && q > 0 ? Math.min(q, 99) : 0; H.render(); if (!e.token) { bd.tokSig = null; syncTokens(); } } break;
       case 'bd-file': if (e && el.files && el.files[0]) ownFile(e, el.files[0], el.dataset.side); break;
