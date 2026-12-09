@@ -1,7 +1,7 @@
 /* Novità per versione, dalla più recente. Si aggiorna a ogni update: la sezione «Codighel! che novità!» in Dati e l'avviso
    alla prima apertura dopo un aggiornamento leggono da qui. Ogni voce: { t: titolo breve, d: spiegazione }. */
 window.CPA_CHANGELOG = [
-  { v: '6.5.0', date: '9 dicembre 2026', title: 'MPC Fill sul web, Designer e pixel nel Builder', items: [
+  { v: '7.0.0', date: '9 dicembre 2026', title: 'MPC Fill sul web, Designer e pixel nel Builder', items: [
     { t: 'Stampe MPC Fill nella versione web', d: 'Prima le stampe della comunità (fino a 1200 dpi) si cercavano solo nell\'app per Windows e Android, perché dal browser mpcfill.com le blocca. Ora il sito pubblica una copia ridotta del catalogo (le stampe migliori di ogni carta) e il Builder, «Arte preferita» e «Cambia stampa» funzionano anche da web, senza installare nulla.' },
     { t: 'Dove sta la differenza', d: 'Sul web vedi le stampe migliori per carta (ufficiali prima, poi per dpi); l\'elenco completo e sempre aggiornato resta nell\'app, che cerca direttamente su MPC Fill. Le immagini arrivano comunque da Google Drive a qualsiasi risoluzione.' },
     { t: 'I tuoi proxy del Designer nel Builder', d: 'Nella finestra «Stampa…» c\'è una terza scheda, «Designer · i tuoi proxy»: scegli uno dei design che hai fatto (prima quelli della carta, poi gli altri) e nel PDF esce al posto dell\'immagine di Scryfall. Vale solo per quel PDF, il mazzo non cambia. Si toglie con «Togli il design».' },

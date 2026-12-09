@@ -1,1 +1,1 @@
-window.CPA_VERSION = '6.5.0';
+window.CPA_VERSION = '7.0.0';
