@@ -35,7 +35,7 @@ const back = M.createIndex({ load: () => Promise.resolve(idx) });
     });
   });
   await new Promise(r => srv.listen(0, r));
-  const port = srv.address().port, dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mpcx-')), names = path.join(dir, 'nomi.txt'), out = path.join(dir, 'idx.json');
+  const port = srv.address().port, dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mpcx-')), names = path.join(dir, 'nomi.txt'), out = path.join(dir, 'nuova', 'idx.json');
   fs.writeFileSync(names, 'Sol Ring\nFire // Ice\nfire\nCarta Sconosciuta\n');
   /* il programma parla con mpcfill.com: lo si dirotta sul server finto con un file --require che riscrive l'indirizzo */
   const hook = path.join(dir, 'hook.js');

@@ -50,6 +50,7 @@ async function main() {
   const qs = [...new Set(names.map(M.queryName).filter(Boolean))];
   const list = o.limit ? qs.slice(0, o.limit) : qs;
   const part = o.out + '.partial';
+  fs.mkdirSync(path.dirname(o.out), { recursive: true });
   let found = {};
   if (fs.existsSync(part)) { try { found = JSON.parse(fs.readFileSync(part, 'utf8')); } catch (e) { found = {}; } }
   const todo = list.filter(q => !(q in found));
