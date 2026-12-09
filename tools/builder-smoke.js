@@ -108,6 +108,46 @@ const blobBytes = b => new Promise(r => { const fr = new w.FileReader(); fr.onlo
   clickA('bd-prints'); ok(await waitFor(() => $$('.bd-mp').length === 3));
   click($$('.bd-mp')[2]); ok(!$('.bd-modal') && $$('.bd-row')[0].textContent.includes('LEA 270'), 'stampa scelta, finestra chiusa');
 
+  // --- unità di misura: mm o px (come Proxxied) ---
+  ok($('[data-c="bd-unit"]').value === 'mm' && $('[data-k="gapX"]').closest('label').textContent.includes('(mm)'), 'unità: di partenza millimetri');
+  opt('gapX', '2'); opt('bleed', '3');
+  change('[data-c="bd-unit"]', 'px');
+  ok($('[data-k="gapX"]').closest('label').textContent.includes('(px)') && $('[data-k="gapX"]').value === '23.6' && $('[data-k="bleed"]').value === '35.4', 'px: 2 mm = 23,6 px e 3 mm = 35,4 px (300 dpi)');
+  ok(/2480 × 3508 px/.test(text()) || /2481 × 3508 px/.test(text()), 'px: il foglio A4 è indicato in pixel');
+  type('[data-c="bd-opt"][data-k="gapX"]', '118'); change('[data-c="bd-opt"][data-k="gapX"]', '118');
+  change('[data-c="bd-unit"]', 'mm');
+  ok(Math.abs(parseFloat($('[data-k="gapX"]').value) - 9.99) < 0.02, 'px → mm: 118 px tornano a ~10 mm (' + $('[data-k="gapX"]').value + ')');
+  ok(JSON.parse(w.localStorage.getItem('cpa:bd:v1') || '{}').unit === 'mm', 'unità salvata tra le preferenze');
+  opt('gapX', '0'); opt('bleed', '0');
+
+  // --- scheda Designer della finestra delle stampe ---
+  {
+    const DES = [{ id: 'dz1', name: 'Sol Ring', alterOf: '' }, { id: 'dz2', name: 'Anello alterato', alterOf: 'Sol Ring' }, { id: 'dz3', name: 'Lightning Bolt', alterOf: '' }];
+    w.CPADesigner = { ready: () => Promise.resolve(), list: () => DES.slice(), get: id => DES.find(x => x.id === id) || null, hasBack: id => id === 'dz2',
+      renderBlob: () => Promise.resolve(new w.Blob([TINY], { type: 'image/jpeg' })) };
+    const XP = w.CPAProxy, fromFile0 = XP.fromFile; XP.fromFile = () => Promise.resolve({ width: 744, height: 1039, border: '#000000', custom: true, data: new Uint8Array(4) });
+    clickA('bd-prints'); ok(await waitFor(() => $$('.bd-mp').length === 3));
+    ok($$('.bd-mtabs button').length === 3 && /Designer/.test($$('.bd-mtabs button')[2].textContent), 'terza scheda «Designer» quando il Designer c’è');
+    click($('.bd-mtabs [data-v="dz"]'));
+    ok(await waitFor(() => $$('.bd-mp.dzp').length === 3), 'scheda Designer: i tre design');
+    ok($$('.bd-dzh')[0].textContent.includes('Per Sol Ring') && $$('.bd-mgrid')[0].querySelectorAll('.dzp').length === 2 && $$('.bd-dzh')[1].textContent.includes('Altri'), 'prima i design di questa carta (nome o «alterazione di»), poi gli altri');
+    ok(/fronte e retro/.test($$('.dzp')[1].textContent), 'indicato il design con il retro');
+    await sleep(150); ok(!!$('img[data-dz="dz1"]').getAttribute('src'), 'miniature disegnate dal Designer');
+    click($$('.dzp')[0]);
+    ok(!$('.bd-modal'), 'scelto il design: finestra chiusa');
+    ok(await waitFor(() => /design Coglio/.test($$('.bd-row')[0].textContent)), 'la carta ora usa il design del Designer');
+    clickA('bd-prints'); ok(await waitFor(() => $('.bd-mtabs [aria-selected="true"][data-v="dz"]')), 'riaperta: si apre sulla scheda Designer, con il design in uso');
+    ok(await waitFor(() => $('.bd-mp.dzp.on')), 'design in uso evidenziato');
+    click($('[data-a="bd-dzoff"]'));
+    ok(await waitFor(() => !/design Coglio/.test($$('.bd-row')[0].textContent)), '«Togli il design»: torna a Scryfall');
+    clickA('bd-prints'); ok(await waitFor(() => $$('.bd-mp').length >= 1));
+    click($('.bd-mtabs [data-v="dz"]')); await waitFor(() => $$('.bd-mp.dzp').length === 3); click($$('.dzp')[0]); await waitFor(() => /design Coglio/.test($$('.bd-row')[0].textContent));
+    clickA('bd-prints'); ok(await waitFor(() => $('.bd-mtabs')));
+    click($('.bd-mtabs [data-v="sf"]')); ok(await waitFor(() => $$('.bd-mp:not(.dzp)').length === 3));
+    click($$('.bd-mp')[2]); ok(!/design Coglio/.test($$('.bd-row')[0].textContent) && $$('.bd-row')[0].textContent.includes('LEA 270'), 'scegliendo una stampa Scryfall il design viene tolto');
+    delete w.CPADesigner; XP.fromFile = fromFile0;
+  }
+
   // --- genera il PDF ---
   blobs.length = 0;
   clickA('bd-go');

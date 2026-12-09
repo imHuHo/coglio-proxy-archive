@@ -1,9 +1,11 @@
 /* Novità per versione, dalla più recente. Si aggiorna a ogni update: la sezione «Codighel! che novità!» in Dati e l'avviso
    alla prima apertura dopo un aggiornamento leggono da qui. Ogni voce: { t: titolo breve, d: spiegazione }. */
 window.CPA_CHANGELOG = [
-  { v: '6.5.0', date: '9 dicembre 2026', title: 'MPC Fill anche sul web', items: [
+  { v: '6.5.0', date: '9 dicembre 2026', title: 'MPC Fill sul web, Designer e pixel nel Builder', items: [
     { t: 'Stampe MPC Fill nella versione web', d: 'Prima le stampe della comunità (fino a 1200 dpi) si cercavano solo nell\'app per Windows e Android, perché dal browser mpcfill.com le blocca. Ora il sito pubblica una copia ridotta del catalogo (le stampe migliori di ogni carta) e il Builder, «Arte preferita» e «Cambia stampa» funzionano anche da web, senza installare nulla.' },
     { t: 'Dove sta la differenza', d: 'Sul web vedi le stampe migliori per carta (ufficiali prima, poi per dpi); l\'elenco completo e sempre aggiornato resta nell\'app, che cerca direttamente su MPC Fill. Le immagini arrivano comunque da Google Drive a qualsiasi risoluzione.' },
+    { t: 'I tuoi proxy del Designer nel Builder', d: 'Nella finestra «Stampa…» c\'è una terza scheda, «Designer · i tuoi proxy»: scegli uno dei design che hai fatto (prima quelli della carta, poi gli altri) e nel PDF esce al posto dell\'immagine di Scryfall. Vale solo per quel PDF, il mazzo non cambia. Si toglie con «Togli il design».' },
+    { t: 'Misure in mm o in pixel', d: 'Nel Builder, in «Foglio e carte», puoi scegliere l\'unità di misura: millimetri oppure pixel a 300 dpi, come su Proxxied. Vale per spazi, margini, abbondanza, guide di taglio e correzioni della stampante; la scelta resta salvata.' },
     { t: 'Se compare «indice non disponibile»', d: 'Il catalogo si aggiorna dalla scheda Actions di GitHub («Indice MPC»); finché non è stato generato la versione web usa Scryfall come prima.' }
   ] },
   { v: '6.4.0', date: '9 dicembre 2026', title: 'Stampa: arte preferita e MPC Fill per tutto il mazzo', items: [

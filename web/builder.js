@@ -13,11 +13,11 @@
   function fresh() {
     return { source: 'paste', deckId: null, deckName: '', text: '', entries: [], opts: JSON.parse(JSON.stringify(P.DEFAULTS)), upBleed: '0', mpcDpi: 600,
       tokens: false, tokList: [], tokSig: null, tokBusy: false, tokDirty: false, nobasic: false, busy: '', progress: '', page: 1, report: null, picker: null, pickList: null, presets: {}, presetName: '', msg: '',
-      autoMin: 600, autoOff: true, autoMsg: '', dirty: false, pickTab: 'sf', mpcS: null, mpcErr: '', mpcBusy: false };
+      autoMin: 600, autoOff: true, autoMsg: '', dirty: false, pickTab: 'sf', mpcS: null, mpcErr: '', mpcBusy: false, unit: 'mm', dzReady: false, dzTh: {} };
   }
   function prefs() { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } }
   function savePrefs() {
-    try { localStorage.setItem(LS, JSON.stringify({ opts: bd.opts, upBleed: bd.upBleed, mpcDpi: bd.mpcDpi, tokens: bd.tokens, nobasic: bd.nobasic, presets: bd.presets, autoMin: bd.autoMin, autoOff: bd.autoOff })); } catch (e) { /* ignorato */ }
+    try { localStorage.setItem(LS, JSON.stringify({ opts: bd.opts, upBleed: bd.upBleed, mpcDpi: bd.mpcDpi, tokens: bd.tokens, nobasic: bd.nobasic, presets: bd.presets, autoMin: bd.autoMin, autoOff: bd.autoOff, unit: bd.unit })); } catch (e) { /* ignorato */ }
   }
   function init() {
     if (bd) return;
@@ -28,6 +28,7 @@
     if (DPIS.indexOf(p.mpcDpi) >= 0) bd.mpcDpi = p.mpcDpi;
     if (AUTO_MIN.indexOf(p.autoMin) >= 0) bd.autoMin = p.autoMin;
     if (p.autoOff === false) bd.autoOff = false;
+    if (p.unit === 'px') bd.unit = 'px';
     bd.tokens = !!p.tokens; bd.nobasic = !!p.nobasic;
     if (p.presets && typeof p.presets === 'object') bd.presets = p.presets;
   }
@@ -181,8 +182,9 @@
   /* ---------- stampe alternative ---------- */
   function openPicker(e) {
     if (bd.picker === e.id) { bd.picker = null; bd.pickList = null; H.render(); return; }
-    bd.picker = e.id; bd.pickList = 'load'; bd.pickQ = ''; bd.pickOnly = false; bd.pickTab = e.mpc && !e.token ? 'mpc' : 'sf'; bd.mpcS = null; bd.mpcErr = ''; bd.mpcBusy = false; H.render();
+    bd.picker = e.id; bd.pickList = 'load'; bd.pickQ = ''; bd.pickOnly = false; bd.pickTab = e.design && !e.token && window.CPADesigner ? 'dz' : e.mpc && !e.token ? 'mpc' : 'sf'; bd.mpcS = null; bd.mpcErr = ''; bd.mpcBusy = false; H.render();
     if (bd.pickTab === 'mpc') mpcSearch(e);
+    if (bd.pickTab === 'dz' && window.CPADesigner) window.CPADesigner.ready().then(function () { bd.dzReady = true; H.render(); });
     var my = e.id;
     var tk = e.token && e.card ? tloose(e.card) : '';
     getResolver().printings(e.card && e.card.name ? e.card.name.split(' // ')[0] : e.name, e.token ? { token: true, keep: tk ? function (c) { return tloose(c) === tk; } : null } : null).then(function (list) {
@@ -216,8 +218,63 @@
     if (p) p.setAttribute('aria-pressed', bd.pickOnly ? 'true' : 'false');
   }
   function closePicker() { if (bd && bd.picker != null) { bd.picker = null; bd.pickList = null; H.render(); } }
+  /* Toglie il design del Designer da una carta (e l'immagine che ne era uscita): torna a valere la stampa scelta. */
+  function dropDesign(e) {
+    if (e.design) delete e.design;
+    if (e.fromDesign) { e.custom = null; e.customBack = null; e.fromDesign = false; e.thumb = null; e.thumbBack = null; }
+  }
+  function dzPick(e, id) {
+    var D = window.CPADesigner; if (!D || !D.get(id)) return;
+    clearMpcOn(e); dropDesign(e);
+    if (e.custom && !e.fromDesign) { e.custom = null; e.customBack = null; e.thumb = null; e.thumbBack = null; }
+    e.design = id; e.nf = false;
+    bd.picker = null; bd.pickList = null; bd.mpcS = null; H.render();
+    attachDesigns().then(function () { H.render(); });
+  }
+  function dzOff(e) {
+    dropDesign(e); mark(e);
+    bd.picker = null; bd.pickList = null; H.render(); resolveAll();
+  }
+  /* design che sembrano della carta (stesso nome, o «alterazione di» questa carta) prima degli altri */
+  function dzSplit(e) {
+    var D = window.CPADesigner, k = C.keyOf(String(e.name || '').split(' // ')[0]), mine = [], rest = [];
+    (D ? D.list() : []).forEach(function (d) {
+      (C.keyOf(String(d.name || '').split(' // ')[0]) === k || (d.alterOf && C.keyOf(d.alterOf) === k) ? mine : rest).push(d);
+    });
+    return { mine: mine, rest: rest };
+  }
+  function dzItem(e, d) {
+    var cur = e.design === d.id;
+    return '<button class="bd-mp dzp' + (cur ? ' on' : '') + '" data-a="bd-dzpick" data-id="' + e.id + '" data-d="' + esc(d.id) + '" aria-label="' + esc('Design ' + (d.name || 'senza nome')) + '">' +
+      '<span class="bd-mimg"><img data-dz="' + esc(d.id) + '" alt=""' + (bd.dzTh[d.id] ? ' src="' + esc(bd.dzTh[d.id]) + '"' : '') + '>' + (cur ? '<i>In uso</i>' : '') + '</span>' +
+      '<b>' + esc(d.name || 'Senza nome') + '</b><small>' + (D_hasBack(d.id) ? 'fronte e retro' : 'Designer') + '</small></button>';
+  }
+  function D_hasBack(id) { var D = window.CPADesigner; return !!(D && D.hasBack && D.hasBack(id)); }
+  function dzTabHtml(e) {
+    if (!window.CPADesigner) return '<p class="bd-mwait">Il Designer non è disponibile su questo dispositivo.</p>';
+    if (!bd.dzReady) return '<p class="bd-mwait">Carico i tuoi design…</p>';
+    var sp = dzSplit(e);
+    if (!sp.mine.length && !sp.rest.length) return '<p class="bd-mwait">Non hai ancora nessun design: creane uno nel Designer e comparirà qui.</p>';
+    return '<p class="hint bd-phint">I proxy fatti nel Designer. Il design scelto sostituisce l’immagine di Scryfall nel PDF (solo qui: non cambia il mazzo).</p>' +
+      (sp.mine.length ? '<h3 class="bd-dzh">Per ' + esc(e.name) + '</h3><div class="bd-mgrid">' + sp.mine.map(function (d) { return dzItem(e, d); }).join('') + '</div>' : '') +
+      (sp.rest.length ? '<h3 class="bd-dzh">' + (sp.mine.length ? 'Altri design' : 'I tuoi design') + '</h3><div class="bd-mgrid">' + sp.rest.map(function (d) { return dzItem(e, d); }).join('') + '</div>' : '') +
+      (e.design ? '<div class="btns bd-mfoot"><button class="btn" data-a="bd-dzoff" data-id="' + e.id + '">Togli il design (torna a Scryfall)</button></div>' : '');
+  }
+  /* miniature dei design: disegnate una volta sola e tenute finché il Builder resta aperto */
+  function paintDz() {
+    var D = window.CPADesigner; if (!D || bd.pickTab !== 'dz') return;
+    [].slice.call(document.querySelectorAll('img[data-dz]')).forEach(function (im) {
+      var id = im.getAttribute('data-dz');
+      if (bd.dzTh[id]) { if (im.getAttribute('src') !== bd.dzTh[id]) im.src = bd.dzTh[id]; return; }
+      if (bd.dzTh['~' + id]) return; bd.dzTh['~' + id] = 1;
+      D.renderBlob(id, { type: 'image/jpeg', quality: 0.8, scale: 0.6 }).then(function (b) {
+        bd.dzTh[id] = URL.createObjectURL(b); var el = document.querySelector('img[data-dz="' + id + '"]'); if (el) el.src = bd.dzTh[id];
+      }, function () { delete bd.dzTh['~' + id]; });
+    });
+  }
   function pickPrint(e, i) {
     var it = Array.isArray(bd.pickList) && bd.pickList[i]; if (!it) return;
+    dropDesign(e);
     e.card = it.card; e.set = it.set; e.cn = it.cn; e.nf = false; clearMpcOn(e); mark(e);
     bd.picker = null; bd.pickList = null; H.render(); if (!e.token) syncTokens();
   }
@@ -303,6 +360,7 @@
   }
   function mpcPickIn(e, i) {
     var c = mpcView()[i]; if (!c) return;
+    dropDesign(e);
     setMpcOn(e, { mpc: c.id, mdpi: c.dpi, muo: c.unofficial ? 1 : 0, msrc: c.src, mnm: c.name });
     if (e.fromMpc) { e.custom = null; e.fromMpc = false; e.mpcQ = 0; }
     mark(e);
@@ -555,7 +613,7 @@
     box.innerHTML = previewInner(planNow()); drawPreview();
   }
   function after() {
-    init(); document.body.classList.toggle('bd-lock', bd.picker != null); drawPreview();
+    init(); document.body.classList.toggle('bd-lock', bd.picker != null); drawPreview(); paintDz();
     /* la guida resta aperta o chiusa anche quando la schermata si ridisegna (il clic arriva prima del cambio) */
     var gd = document.querySelector('.bd-guide'), sm = gd && gd.querySelector('summary');
     if (sm) sm.onclick = function () { bd.guideOpen = !gd.open; };
@@ -563,8 +621,24 @@
 
   /* ---------- campi del modulo ---------- */
   function val(k) { var v = bd.opts[k]; return v == null ? '' : v; }
+  /* Unità di misura: dentro tutto resta in millimetri; in modalità «px» i campi di lunghezza mostrano e leggono pixel a 300 dpi (come Proxxied). */
+  var PX_MM = 25.4 / 300, LEN = { pageW: 1, pageH: 1, cardW: 1, cardH: 1, gapX: 1, gapY: 1, margin: 1, bleed: 1, guideLength: 1, guideWidth: 1, offsetX: 1, offsetY: 1, backOffsetX: 1, backOffsetY: 1, uploadBleed: 1 };
+  function pxMode(k) { return bd.unit === 'px' && !!LEN[k]; }
+  function toNum(v) { var n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return n === n ? n : null; }
+  function showLen(k, v) {
+    if (!pxMode(k)) return v;
+    var n = toNum(v); return n == null ? v : String(Math.round(n / PX_MM * 10) / 10);
+  }
+  function readLen(k, v) {
+    if (!pxMode(k)) return v;
+    var n = toNum(v); return n == null ? v : String(Math.round(n * PX_MM * 1000) / 1000);
+  }
+  function mmTxt2(w, h) { var a = toNum(w), b = toNum(h); return a == null || b == null || bd.unit !== 'px' ? w + ' × ' + h + ' mm' : Math.round(a / PX_MM) + ' × ' + Math.round(b / PX_MM) + ' px'; }
+  function mmText(mm) { return bd.unit === 'px' ? Math.round(mm / PX_MM) + ' px' : mm + ' mm'; }
   function num(k, label, step, hint, up) {
-    return '<label class="lbl">' + label + '<input class="input" type="text" inputmode="decimal" data-c="' + (up ? 'bd-up' : 'bd-opt') + '" data-k="' + k + '" value="' + esc(up ? bd.upBleed : val(k)) + '"' + (step ? ' placeholder="' + step + '"' : '') + '>' + (hint ? '<span class="sub2">' + hint + '</span>' : '') + '</label>';
+    var kk = up ? 'uploadBleed' : k;
+    if (pxMode(kk)) label = label.replace('(mm)', '(px)');
+    return '<label class="lbl">' + label + '<input class="input" type="text" inputmode="decimal" data-c="' + (up ? 'bd-up' : 'bd-opt') + '" data-k="' + k + '" value="' + esc(showLen(kk, up ? bd.upBleed : val(k))) + '"' + (step ? ' placeholder="' + step + '"' : '') + '>' + (hint ? '<span class="sub2">' + hint + '</span>' : '') + '</label>';
   }
   function sel(k, label, opts) {
     return '<label class="lbl">' + label + '<select class="select" data-c="bd-opt" data-k="' + k + '">' + opts.map(function (o) {
@@ -594,7 +668,7 @@
       '<input class="input bd-q" type="number" min="0" max="99" inputmode="numeric" data-c="bd-qty" data-id="' + e.id + '" value="' + e.qty + '" aria-label="Quantità di ' + esc(e.name) + '">' +
       '<span class="bd-nm"><b>' + esc(e.name) + '</b><small>' + (e.side ? '<span class="tag">sideboard</span>' : '') + (tag ? '<span class="tag">' + esc(tag) + '</span>' : '') + (st ? '<span class="bd-st ' + cls + '">' + esc(st) + '</span>' : '') + '</small></span>' +
       '<span class="bd-acts">' +
-      ((e.card || e.mpc) && !e.custom && !(e.token && e.mpc) ? '<button class="btn small" data-a="bd-prints" data-id="' + e.id + '" aria-label="Scegli un’altra stampa di ' + esc(e.name) + '">Stampa…</button>' : '') +
+      ((e.card || e.mpc || e.fromDesign) && (!e.custom || e.fromDesign) && !(e.token && e.mpc) ? '<button class="btn small" data-a="bd-prints" data-id="' + e.id + '" aria-label="Scegli un’altra stampa di ' + esc(e.name) + '">Stampa…</button>' : '') +
       (e.token ? '' : '<label class="btn small">' + (e.custom ? 'Cambia' : 'Tua immagine') + '<input type="file" accept="image/*" hidden data-c="bd-file" data-id="' + e.id + '" data-side="front"></label>') +
       (e.custom && !e.token ? '<label class="btn small">' + (e.customBack ? 'Cambia retro' : 'Retro') + '<input type="file" accept="image/*" hidden data-c="bd-file" data-id="' + e.id + '" data-side="back"></label>' : '') +
       (e.token ? '' : '<button class="btn small danger" data-a="bd-del" data-id="' + e.id + '" aria-label="Togli ' + esc(e.name) + '">×</button>') + '</span></div>';
@@ -605,9 +679,12 @@
   function pickerHtml() {
     var e = bd.picker != null ? entryById(bd.picker) : null; if (!e) return '';
     var list = bd.pickList, body, tabs = '';
-    if (!e.token) tabs = '<div class="lb-tabs bd-mtabs" role="tablist"><button class="btn small' + (bd.pickTab !== 'mpc' ? ' on' : '') + '" role="tab" aria-selected="' + (bd.pickTab !== 'mpc') + '" data-a="bd-ptab" data-v="sf" data-id="' + e.id + '">Scryfall · ufficiali</button>' +
-      '<button class="btn small' + (bd.pickTab === 'mpc' ? ' on' : '') + '" role="tab" aria-selected="' + (bd.pickTab === 'mpc') + '" data-a="bd-ptab" data-v="mpc" data-id="' + e.id + '">MPC Fill · comunità</button></div>';
-    if (bd.pickTab === 'mpc' && !e.token) body = mpcTabHtml(e) + (e.mpc ? '<div class="btns bd-mfoot"><button class="btn" data-a="bd-mpcoff" data-id="' + e.id + '">Usa l’immagine di Scryfall</button></div>' : '');
+    var tab = e.token ? 'sf' : bd.pickTab;
+    if (!e.token) tabs = '<div class="lb-tabs bd-mtabs" role="tablist"><button class="btn small' + (tab === 'sf' ? ' on' : '') + '" role="tab" aria-selected="' + (tab === 'sf') + '" data-a="bd-ptab" data-v="sf" data-id="' + e.id + '">Scryfall · ufficiali</button>' +
+      '<button class="btn small' + (tab === 'mpc' ? ' on' : '') + '" role="tab" aria-selected="' + (tab === 'mpc') + '" data-a="bd-ptab" data-v="mpc" data-id="' + e.id + '">MPC Fill · comunità</button>' +
+      (window.CPADesigner ? '<button class="btn small' + (tab === 'dz' ? ' on' : '') + '" role="tab" aria-selected="' + (tab === 'dz') + '" data-a="bd-ptab" data-v="dz" data-id="' + e.id + '">Designer · i tuoi proxy</button>' : '') + '</div>';
+    if (tab === 'dz') body = dzTabHtml(e);
+    else if (bd.pickTab === 'mpc' && !e.token) body = mpcTabHtml(e) + (e.mpc ? '<div class="btns bd-mfoot"><button class="btn" data-a="bd-mpcoff" data-id="' + e.id + '">Usa l’immagine di Scryfall</button></div>' : '');
     else if (list === 'load') body = '<p class="bd-mwait">Carico le stampe di ' + esc(e.name) + '…</p>';
     else if (!Array.isArray(list) || !list.length) body = '<p class="bd-mwait">Non ho trovato altre stampe di questa carta.</p>';
     else {
@@ -618,7 +695,7 @@
         '<div class="bd-mgrid">' + pickGridHtml(e, list) + '</div>';
     }
     return '<div class="bd-modal" data-a="bd-pclose" role="dialog" aria-modal="true" aria-label="Scegli la stampa"><div class="bd-mbox" data-a="bd-keep">' +
-      '<div class="bd-mhead"><div><h2>Scegli la stampa</h2><p>' + esc(e.name) + '<span id="bd-mcount">' + (bd.pickTab === 'mpc' && !e.token ? (bd.mpcS ? ' · ' + plural(bd.mpcS.total, 'stampa MPC Fill', 'stampe MPC Fill') : '') : Array.isArray(list) ? ' · ' + pickCountText(list) : '') + '</span></p></div>' +
+      '<div class="bd-mhead"><div><h2>Scegli la stampa</h2><p>' + esc(e.name) + '<span id="bd-mcount">' + (bd.pickTab === 'dz' && !e.token ? '' : bd.pickTab === 'mpc' && !e.token ? (bd.mpcS ? ' · ' + plural(bd.mpcS.total, 'stampa MPC Fill', 'stampe MPC Fill') : '') : Array.isArray(list) ? ' · ' + pickCountText(list) : '') + '</span></p></div>' +
       '<button class="btn" data-a="bd-pclose">Chiudi</button></div>' + tabs + body + '</div></div>';
   }
 
@@ -646,13 +723,14 @@
     }
 
     var page = '<section class="panel"><h2>Foglio e carte</h2><div class="bd-grid">' +
+      '<label class="lbl">Unità di misura<select class="select" data-c="bd-unit"><option value="mm"' + (bd.unit === 'mm' ? ' selected' : '') + '>Millimetri (mm)</option><option value="px"' + (bd.unit === 'px' ? ' selected' : '') + '>Pixel (px, a 300 dpi)</option></select><span class="sub2">vale per tutte le misure qui sotto; 1 mm = 11,8 px</span></label>' +
       sel('paper', 'Carta', papers()) + sel('orientation', 'Orientamento', [['portrait', 'Verticale'], ['landscape', 'Orizzontale']]) +
       (o.paper === 'custom' ? num('pageW', 'Larghezza foglio (mm)') + num('pageH', 'Altezza foglio (mm)') : '') +
       sel('card', 'Misura carta', cardSizes()) + (o.card === 'custom' ? num('cardW', 'Larghezza carta (mm)') + num('cardH', 'Altezza carta (mm)') : '') +
       num('cols', 'Colonne', 'auto', '0 = quante ne entrano') + num('rows', 'Righe', 'auto', '0 = quante ne entrano') +
       num('gapX', 'Spazio orizzontale (mm)') + num('gapY', 'Spazio verticale (mm)') + num('margin', 'Margine minimo (mm)', '', 'per il calcolo automatico') +
       '</div>' + chk('rotateCards', 'Ruota le carte di 90°', o.rotateCards) +
-      '<p class="hint">Griglia: <b>' + g.cols + ' × ' + g.rows + '</b> (' + g.perPage + ' per foglio) · carta ' + o.cardW + ' × ' + o.cardH + ' mm</p></section>';
+      '<p class="hint">Griglia: <b>' + g.cols + ' × ' + g.rows + '</b> (' + g.perPage + ' per foglio) · carta ' + mmTxt2(o.cardW, o.cardH) + '</p></section>';
 
     var cut = '<section class="panel"><h2>Taglio</h2><div class="bd-grid">' +
       num('bleed', 'Abbondanza (mm)', '', 'bordo extra attorno alla carta: 1 mm basta per tagliare a mano, le tipografie di solito ne chiedono 3') +
@@ -694,7 +772,7 @@
     var na = available() ? '' : '<div class="bd-warn"><p>Il builder scarica le immagini da Scryfall e dentro Claude non può farlo: usa l’app per Windows, per Android o la versione web.</p></div>';
 
     var main = '<section class="panel bd-go"><div><b>' + plural(total() + (bd.tokens ? tokTotal() : 0), 'carta', 'carte') + (bd.tokens && tokTotal() ? ' (di cui ' + plural(tokTotal(), 'token', 'token') + ')' : '') + ' · ' + plural(plan.counts.pages, 'pagina', 'pagine') + '</b><span class="hint"> ' +
-      (plan.counts.backs ? 'con ' + plural(plan.counts.backs, 'pagina di retro', 'pagine di retro') + ' · ' : '') + o.pageW + ' × ' + o.pageH + ' mm</span></div>' + warn +
+      (plan.counts.backs ? 'con ' + plural(plan.counts.backs, 'pagina di retro', 'pagine di retro') + ' · ' : '') + mmTxt2(o.pageW, o.pageH) + '</span></div>' + warn +
       '<div class="btns"><button class="btn primary" data-a="bd-go"' + (busy || !cards.length || !available() ? ' disabled' : '') + '>Genera il PDF</button>' +
       '<button class="btn" data-a="bd-zip"' + (busy || !cards.length || !available() ? ' disabled' : '') + '>Scarica le immagini (.zip)</button></div>' +
       '<p class="hint" id="bd-prog" role="status">' + esc(bd.progress) + '</p>' + rep + '</section>';
@@ -725,7 +803,13 @@
       case 'bd-auto': autoMpc(); break;
       case 'bd-noauto': clearAllMpc(); break;
       case 'bd-save': saveToDeck(); break;
-      case 'bd-ptab': if (e) { bd.pickTab = el.dataset.v === 'mpc' ? 'mpc' : 'sf'; H.render(); if (bd.pickTab === 'mpc' && !bd.mpcS && !bd.mpcBusy) mpcSearch(e); } break;
+      case 'bd-ptab': if (e) {
+        bd.pickTab = el.dataset.v === 'mpc' ? 'mpc' : el.dataset.v === 'dz' && window.CPADesigner ? 'dz' : 'sf'; H.render();
+        if (bd.pickTab === 'mpc' && !bd.mpcS && !bd.mpcBusy) mpcSearch(e);
+        if (bd.pickTab === 'dz' && !bd.dzReady) window.CPADesigner.ready().then(function () { bd.dzReady = true; H.render(); }, function () { bd.dzReady = true; H.render(); });
+      } break;
+      case 'bd-dzpick': if (e) dzPick(e, el.dataset.d); break;
+      case 'bd-dzoff': if (e) dzOff(e); break;
       case 'bd-mpcgo': if (e) mpcSearch(e); break;
       case 'bd-mpcmore': if (e) mpcMore(e); break;
       case 'bd-mpcpick': if (e) mpcPickIn(e, parseInt(el.dataset.n, 10)); break;
@@ -748,15 +832,16 @@
     if (c === 'bd-text') bd.text = el.value;
     else if (c === 'bd-pname') bd.presetName = el.value;
     else if (c === 'bd-pq') { bd.pickQ = el.value; paintPicker(); }
-    else if (c === 'bd-opt') { bd.opts[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value; schedulePreview(); }
-    else if (c === 'bd-up') { bd.upBleed = el.value; schedulePreview(); }
+    else if (c === 'bd-opt') { bd.opts[el.dataset.k] = el.type === 'checkbox' ? el.checked : readLen(el.dataset.k, el.value); schedulePreview(); }
+    else if (c === 'bd-up') { bd.upBleed = readLen('uploadBleed', el.value); schedulePreview(); }
   }
   function change(c, el) {
     init();
     var e = el.dataset.id ? entryById(el.dataset.id) : null;
     switch (c) {
-      case 'bd-opt': bd.opts[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value; savePrefs(); H.render(); break;
-      case 'bd-up': bd.upBleed = el.value; savePrefs(); H.render(); break;
+      case 'bd-opt': bd.opts[el.dataset.k] = el.type === 'checkbox' ? el.checked : readLen(el.dataset.k, el.value); savePrefs(); H.render(); break;
+      case 'bd-up': bd.upBleed = readLen('uploadBleed', el.value); savePrefs(); H.render(); break;
+      case 'bd-unit': bd.unit = el.value === 'px' ? 'px' : 'mm'; savePrefs(); H.render(); break;
       case 'bd-mpcq': bd.mpcDpi = DPIS.indexOf(parseInt(el.value, 10)) >= 0 ? parseInt(el.value, 10) : 600; savePrefs(); H.render(); break;
       case 'bd-amin': bd.autoMin = AUTO_MIN.indexOf(parseInt(el.value, 10)) >= 0 ? parseInt(el.value, 10) : 600; savePrefs(); break;
       case 'bd-aoff': bd.autoOff = !!el.checked; savePrefs(); H.render(); break;

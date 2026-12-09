@@ -1537,3 +1537,7 @@ body.pe-focus .pe-grid { min-height: calc(100dvh - 64px); }
 .bd-guide { margin-top: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; background: var(--surface2); }
 .bd-guide summary { cursor: pointer; font-weight: 700; font-size: 14px; }
 .bd-guide ol { margin: 8px 0 2px; padding-left: 20px; display: grid; gap: 6px; font-size: 13.5px; line-height: 1.45; }
+
+/* Builder: scheda «Designer» della finestra delle stampe */
+.bd-dzh { font: 700 13px var(--mono); margin: 14px 2px 6px; color: var(--muted); }
+.bd-mp.dzp .bd-mimg img:not([src]) { visibility: hidden; }
