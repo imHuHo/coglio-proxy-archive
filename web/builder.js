@@ -11,13 +11,14 @@
 
   /* ---------- stato e preferenze ---------- */
   function fresh() {
-    return { source: 'paste', deckId: null, deckName: '', text: '', entries: [], opts: JSON.parse(JSON.stringify(P.DEFAULTS)), upBleed: '0', mpcDpi: 600,
+    var dopts = JSON.parse(JSON.stringify(P.DEFAULTS)); dopts.fill = 'mirror';
+    return { source: 'paste', deckId: null, deckName: '', text: '', entries: [], opts: dopts, upBleed: '0', mpcDpi: 600,
       tokens: false, tokList: [], tokSig: null, tokBusy: false, tokDirty: false, nobasic: false, busy: '', progress: '', page: 1, report: null, picker: null, pickList: null, presets: {}, presetName: '', msg: '',
       autoMin: 600, autoOff: true, autoMsg: '', dirty: false, pickTab: 'sf', mpcS: null, mpcErr: '', mpcBusy: false, unit: 'mm', dzReady: false, dzTh: {} };
   }
   function prefs() { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } }
   function savePrefs() {
-    try { localStorage.setItem(LS, JSON.stringify({ opts: bd.opts, upBleed: bd.upBleed, mpcDpi: bd.mpcDpi, tokens: bd.tokens, nobasic: bd.nobasic, presets: bd.presets, autoMin: bd.autoMin, autoOff: bd.autoOff, unit: bd.unit })); } catch (e) { /* ignorato */ }
+    try { localStorage.setItem(LS, JSON.stringify({ opts: bd.opts, upBleed: bd.upBleed, mpcDpi: bd.mpcDpi, tokens: bd.tokens, nobasic: bd.nobasic, presets: bd.presets, autoMin: bd.autoMin, autoOff: bd.autoOff, unit: bd.unit, fillV: 2 })); } catch (e) { /* ignorato */ }
   }
   function init() {
     if (bd) return;
@@ -29,6 +30,7 @@
     if (AUTO_MIN.indexOf(p.autoMin) >= 0) bd.autoMin = p.autoMin;
     if (p.autoOff === false) bd.autoOff = false;
     if (p.unit === 'px') bd.unit = 'px';
+    if (p.fillV !== 2 && bd.opts.fill === 'auto') bd.opts.fill = 'mirror';   /* da 7.0 l'abbondanza di partenza estende l'immagine */
     bd.tokens = !!p.tokens; bd.nobasic = !!p.nobasic;
     if (p.presets && typeof p.presets === 'object') bd.presets = p.presets;
   }
@@ -734,7 +736,7 @@
 
     var cut = '<section class="panel"><h2>Taglio</h2><div class="bd-grid">' +
       num('bleed', 'Abbondanza (mm)', '', 'bordo extra attorno alla carta: 1 mm basta per tagliare a mano, le tipografie di solito ne chiedono 3') +
-      sel('fill', 'Colore abbondanza', [['auto', 'Come il bordo della carta'], ['#000000', 'Nero'], ['#ffffff', 'Bianco']]) +
+      sel('fill', 'Riempimento abbondanza', [['auto', 'Come il bordo della carta'], ['mirror', 'Estendi l’immagine (specchio)'], ['#000000', 'Nero'], ['#ffffff', 'Bianco']]) +
       sel('corners', 'Angoli delle carte', [['keep', 'Arrotondati (come l’immagine)'], ['crop', 'Quadrati: ingrandisce ~3% e ritaglia'], ['black', 'Arrotondati, riempi di nero'], ['white', 'Arrotondati, riempi di bianco']]) +
       sel('guides', 'Guide di taglio', [['crop', 'Segni agli angoli'], ['lines', 'Linee tra le carte'], ['none', 'Nessuna']]) +
       (o.guides !== 'none' ? num('guideLength', 'Lunghezza segni (mm)') + num('guideWidth', 'Spessore (mm)') +

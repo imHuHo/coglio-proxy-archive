@@ -194,6 +194,22 @@ if (haveImgs) {
   ok(t.pages === 2, 'prova: fronte e retro');
   if (external) ok(/Pages:\s+2/.test(dump(path.join(tmp, 'test.pdf'))), 'prova: pdfinfo');
 
+  // 7b. abbondanza «specchio»: l'immagine continua oltre il bordo invece del colore pieno
+  if (have('pdftoppm') && haveImgs) {
+    const mk = (fill) => { const r = P.build({ paper: 'custom', pageW: 80, pageH: 106, cols: 1, rows: 1, bleed: 3, fill, guides: 'none', header: false }, [{ name: 'M', qty: 1, front: J('a.jpg') }]); const f = path.join(tmp, 'mir-' + fill + '.pdf'); fs.writeFileSync(f, r.bytes); return f; };
+    const fa = mk('auto'), fm = mk('mirror');
+    const val = cp.execFileSync('python3', ['-I', '-c', `
+import subprocess, sys
+from PIL import Image
+def at(pdf):
+    subprocess.check_call(['pdftoppm', '-r', '100', '-png', '-singlefile', pdf, pdf + '.r'])
+    im = Image.open(pdf + '.r.png').convert('RGB')
+    return im.getpixel((int(7.0 / 25.4 * 100), int(53.0 / 25.4 * 100)))
+print(sum(at(sys.argv[1])), sum(at(sys.argv[2])))`, fa, fm]).toString().trim().split(' ').map(Number);
+    ok(val[0] < 60 && val[1] > 500, 'bleed: «auto» = colore del bordo (nero), «mirror» = continua l’immagine (' + val.join(' / ') + ')');
+    ok(P.normalize({ fill: 'mirror' }).fill === 'mirror' && P.normalize({ fill: 'boh' }).fill === 'auto', 'fill mirror accettato, valori strani tornano ad auto');
+  }
+
   // 8. resa vera: rasterizza e controlla i pixel
   if (have('pdftoppm')) {
     const px = cp.execFileSync('python3', ['-I', '-c', `
