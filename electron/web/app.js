@@ -1303,7 +1303,7 @@
         var use = cur && cur.row.mpc === c.id;
         return '<button class="pr mp' + (use ? ' cur' : '') + (c.unofficial ? ' uo' : '') + '" data-a="mpc-pick" data-i="' + i + '" title="' + esc(c.name + (c.tags.length ? ' · ' + c.tags.join(', ') : '')) + '">' +
           '<span class="mp-img"><img src="' + esc(MPCM.thumbUrl(c.id)) + '" alt="' + esc(c.name) + '" loading="lazy" referrerpolicy="no-referrer"><b class="dpi ' + dpiClass(c.dpi) + '">' + (c.dpi || '?') + ' dpi</b>' + (c.unofficial ? '<i class="uob">non ufficiale</i>' : '') + '</span>' +
-          '<span class="pn">' + esc(c.name) + '</span><span class="ms">' + esc(c.src) + (c.hint ? ' · ' + esc(c.hint) : '') + (c.size ? ' · ' + MPCM.mb(c.size) : '') + '</span>' +
+          '<span class="pn">' + esc(c.name) + '</span><span class="mps">' + esc(c.src) + (c.hint ? ' · ' + esc(c.hint) : '') + (c.size ? ' · ' + MPCM.mb(c.size) : '') + '</span>' +
           (c.tags.length ? '<span class="mtg">' + c.tags.slice(0, 3).map(esc).join(' · ') + '</span>' : '<span class="mtg none">nessuna etichetta</span>') + '</button>';
       }).join('') + '</div>';
       if (left > 0) h += '<div class="btns"><button class="btn" data-a="mpc-more"' + (mp.busy ? ' disabled' : '') + '>' + (mp.busy ? 'Carico…' : 'Carica altre (' + Math.min(left, 75) + ' di ' + left + ')') + '</button></div>';

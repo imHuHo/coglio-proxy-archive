@@ -1068,7 +1068,7 @@ body.on-deck #toast { bottom: calc(130px + env(safe-area-inset-bottom, 0px)); }
 .pr.mp .dpi.ok { background: var(--banana); color: var(--banana-ink); }
 .pr.mp .uob { position: absolute; left: 6px; bottom: 6px; right: 6px; font: 700 11px var(--mono); font-style: normal; text-transform: uppercase; letter-spacing: .04em; padding: 2px 6px; border-radius: 5px; color: #fff; background: #c0392b; box-shadow: 0 2px 6px #0007; }
 .pr.mp.uo { border-color: #c0392b66; }
-.pr.mp .ms { font: 500 11px var(--mono); opacity: .75; overflow-wrap: anywhere; }
+.pr.mp .mps { font: 500 11px var(--mono); opacity: .75; overflow-wrap: anywhere; }
 .pr.mp .mtg { font: 500 11px var(--ui, inherit); opacity: .85; overflow-wrap: anywhere; }
 .pr.mp .mtg.none { opacity: .5; font-style: italic; }
 .bd-mpc { display: grid; gap: 6px; margin: 8px 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface2); } .bd-mpc .hint { margin: 0; }
