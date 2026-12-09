@@ -7,15 +7,17 @@
   var LS = 'cpa:bd:v1';
   var esc = H.esc;
   var bd = null, resolver = null, seq = 0, runId = 0;
+  var DPIS = [300, 600, 900, 1200], AUTO_MIN = [0, 300, 600, 800, 1200];
 
   /* ---------- stato e preferenze ---------- */
   function fresh() {
     return { source: 'paste', deckId: null, deckName: '', text: '', entries: [], opts: JSON.parse(JSON.stringify(P.DEFAULTS)), upBleed: '0', mpcDpi: 600,
-      tokens: false, tokList: [], tokSig: null, tokBusy: false, tokDirty: false, nobasic: false, busy: '', progress: '', page: 1, report: null, picker: null, pickList: null, presets: {}, presetName: '', msg: '' };
+      tokens: false, tokList: [], tokSig: null, tokBusy: false, tokDirty: false, nobasic: false, busy: '', progress: '', page: 1, report: null, picker: null, pickList: null, presets: {}, presetName: '', msg: '',
+      autoMin: 600, autoOff: true, autoMsg: '', dirty: false, pickTab: 'sf', mpcS: null, mpcErr: '', mpcBusy: false };
   }
   function prefs() { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } }
   function savePrefs() {
-    try { localStorage.setItem(LS, JSON.stringify({ opts: bd.opts, upBleed: bd.upBleed, mpcDpi: bd.mpcDpi, tokens: bd.tokens, nobasic: bd.nobasic, presets: bd.presets })); } catch (e) { /* ignorato */ }
+    try { localStorage.setItem(LS, JSON.stringify({ opts: bd.opts, upBleed: bd.upBleed, mpcDpi: bd.mpcDpi, tokens: bd.tokens, nobasic: bd.nobasic, presets: bd.presets, autoMin: bd.autoMin, autoOff: bd.autoOff })); } catch (e) { /* ignorato */ }
   }
   function init() {
     if (bd) return;
@@ -23,7 +25,9 @@
     var p = prefs();
     if (p.opts && typeof p.opts === 'object') for (var k in bd.opts) if (p.opts[k] !== undefined) bd.opts[k] = p.opts[k];
     if (p.upBleed != null) bd.upBleed = String(p.upBleed);
-    if (p.mpcDpi === 300 || p.mpcDpi === 600 || p.mpcDpi === 1200) bd.mpcDpi = p.mpcDpi;
+    if (DPIS.indexOf(p.mpcDpi) >= 0) bd.mpcDpi = p.mpcDpi;
+    if (AUTO_MIN.indexOf(p.autoMin) >= 0) bd.autoMin = p.autoMin;
+    if (p.autoOff === false) bd.autoOff = false;
     bd.tokens = !!p.tokens; bd.nobasic = !!p.nobasic;
     if (p.presets && typeof p.presets === 'object') bd.presets = p.presets;
   }
@@ -39,7 +43,12 @@
   function available() { return H.available(); }
 
   /* ---------- carte ---------- */
-  function mkEntry(c) { var e = { id: ++seq, name: c.name, qty: c.qty == null ? 1 : c.qty, set: c.set || '', cn: c.cn || '', card: null, nf: false }; if (c.design) e.design = c.design; if (c.mpc) { e.mpc = c.mpc; e.mdpi = c.mdpi || 0; e.muo = c.muo ? 1 : 0; e.msrc = c.msrc || ''; } return e; }
+  function mkEntry(c) { var e = { id: ++seq, name: c.name, qty: c.qty == null ? 1 : c.qty, set: c.set || '', cn: c.cn || '', card: null, nf: false }; if (c.design) e.design = c.design; if (c.mpc) setMpcOn(e, c); return e; }
+  var MPCK = ['mpc', 'mdpi', 'muo', 'msrc', 'mnm', 'mauto'];
+  function setMpcOn(e, c) { e.mpc = c.mpc; e.mdpi = c.mdpi || 0; e.muo = c.muo ? 1 : 0; e.msrc = c.msrc || ''; e.mnm = c.mnm || ''; if (c.mauto) e.mauto = 1; else delete e.mauto; }
+  function clearMpcOn(e) { MPCK.forEach(function (k) { delete e[k]; }); if (e.fromMpc) { e.custom = null; e.fromMpc = false; e.mpcQ = 0; } }
+  function mark(e) { e.chg = 1; if (e.src) bd.dirty = true; }
+  function mpcSnap(e) { var o = {}; MPCK.forEach(function (k) { if (e[k] != null) o[k] = e[k]; }); return o; }
   /* Le carte con un design del Designer si stampano con l'immagine disegnata (angoli quadri, 300 dpi) al posto di quella di Scryfall. */
   function attachDesigns() {
     var D = window.CPADesigner, list = bd.entries.filter(function (e) { return e.design && !e.custom; });
@@ -75,10 +84,11 @@
     if (d) {
       bd.source = 'deck'; bd.deckId = d.id; bd.deckName = d.name;
       /* il sideboard c'è nell'elenco con 0 copie: per stamparlo basta alzare la quantità */
-      bd.entries = d.cards.map(mkEntry).concat((d.side || []).map(function (c) { var e = mkEntry(c); e.qty = 0; e.side = true; return e; }));
-      bd.page = 1; bd.report = null; bd.picker = null; bd.msg = '';
+      bd.entries = d.cards.map(function (c, i) { var e = mkEntry(c); e.src = { side: false, i: i }; return e; })
+        .concat((d.side || []).map(function (c, i) { var e = mkEntry(c); e.qty = 0; e.side = true; e.src = { side: true, i: i }; return e; }));
+      bd.page = 1; bd.report = null; bd.picker = null; bd.msg = ''; bd.autoMsg = ''; bd.dirty = false;
     } else {
-      bd.source = 'paste'; bd.deckId = null; bd.deckName = '';
+      bd.source = 'paste'; bd.deckId = null; bd.deckName = ''; bd.dirty = false;
       if (bd.report) bd.report = null;
     }
     bd.picker = null; bd.pickList = null; bd.tokList = []; bd.tokSig = null;
@@ -171,7 +181,8 @@
   /* ---------- stampe alternative ---------- */
   function openPicker(e) {
     if (bd.picker === e.id) { bd.picker = null; bd.pickList = null; H.render(); return; }
-    bd.picker = e.id; bd.pickList = 'load'; bd.pickQ = ''; bd.pickOnly = false; H.render();
+    bd.picker = e.id; bd.pickList = 'load'; bd.pickQ = ''; bd.pickOnly = false; bd.pickTab = e.mpc && !e.token ? 'mpc' : 'sf'; bd.mpcS = null; bd.mpcErr = ''; bd.mpcBusy = false; H.render();
+    if (bd.pickTab === 'mpc') mpcSearch(e);
     var my = e.id;
     var tk = e.token && e.card ? tloose(e.card) : '';
     getResolver().printings(e.card && e.card.name ? e.card.name.split(' // ')[0] : e.name, e.token ? { token: true, keep: tk ? function (c) { return tloose(c) === tk; } : null } : null).then(function (list) {
@@ -207,8 +218,133 @@
   function closePicker() { if (bd && bd.picker != null) { bd.picker = null; bd.pickList = null; H.render(); } }
   function pickPrint(e, i) {
     var it = Array.isArray(bd.pickList) && bd.pickList[i]; if (!it) return;
-    e.card = it.card; e.set = it.set; e.cn = it.cn; e.nf = false;
+    e.card = it.card; e.set = it.set; e.cn = it.cn; e.nf = false; clearMpcOn(e); mark(e);
     bd.picker = null; bd.pickList = null; H.render(); if (!e.token) syncTokens();
+  }
+
+  /* ---------- MPC Fill per tutto l'elenco («arte preferita», come in Proxxied) ---------- */
+  function mpcApi() { return H.mpc ? H.mpc() : null; }
+  /* carte che la scelta automatica può toccare: non i token, non le immagini proprie o i design, non quelle che hanno già una stampa MPC */
+  function autoCands() { return bd.entries.filter(function (e) { return inc(e) && !e.token && !e.custom && !e.design && !e.mpc && !e.nf; }); }
+  function undoToast(msg, snaps) {
+    H.toast(msg, function () {
+      snaps.forEach(function (sn) { var e = entryById(sn.id); if (!e) return; clearMpcOn(e); if (sn.m.mpc) setMpcOn(e, sn.m); });
+      snaps.forEach(function (sn) { var e = entryById(sn.id); if (e) mark(e); });
+      bd.autoMsg = ''; H.render(); resolveAll();
+    });
+  }
+  function autoMpc() {
+    var m = mpcApi(), list = autoCands();
+    if (!m || bd.busy || !list.length) return;
+    var my = ++runId;
+    bd.busy = 'mpc'; bd.autoMsg = ''; bd.progress = 'Cerco su MPC Fill: ' + list.length + (list.length === 1 ? ' carta' : ' carte') + '…'; softRender();
+    m.searchMany(list.map(function (e) { return e.name; }), { minDpi: bd.autoMin, top: 20 }, function (p) {
+      if (my !== runId) return;
+      bd.progress = 'Cerco su MPC Fill: passo ' + p.done + ' di ' + Math.max(p.total, p.done);
+      var el = document.getElementById('bd-prog'); if (el) el.textContent = bd.progress;
+    }).then(function (byQ) {
+      if (my !== runId) return;
+      var M = window.CPAMpc, snaps = [], got = 0, none = 0, uo = 0;
+      list.forEach(function (e) {
+        var c = M.best(byQ[M.queryName(e.name)] || [], { minDpi: bd.autoMin, official: bd.autoOff });
+        if (!c) { none++; return; }
+        snaps.push({ id: e.id, m: mpcSnap(e) });
+        setMpcOn(e, { mpc: c.id, mdpi: c.dpi, muo: c.unofficial ? 1 : 0, msrc: c.src, mnm: c.name, mauto: 1 });
+        got++; if (c.unofficial) uo++; mark(e);
+      });
+      bd.busy = ''; bd.progress = '';
+      bd.autoMsg = got ? plural(got, 'carta ora usa', 'carte ora usano') + ' una stampa MPC Fill' + (uo ? ' (' + plural(uo, 'non ufficiale', 'non ufficiali') + ')' : '') + '.' +
+        (none ? ' ' + (none === 1 ? 'Una è rimasta' : none + ' sono rimaste') + ' su Scryfall: nessuna stampa adatta' + (bd.autoMin ? ' da almeno ' + bd.autoMin + ' dpi' : '') + (bd.autoOff ? ' tra le ufficiali' : '') + '.' : '') +
+        ' Per cambiarne una tocca «Stampa…».' : 'Nessuna carta trovata su MPC Fill con questi filtri: restano tutte su Scryfall.';
+      softRender();
+      if (got) undoToast(plural(got, 'stampa MPC Fill scelta', 'stampe MPC Fill scelte') + ' in automatico.', snaps);
+    }, function (err) {
+      if (my !== runId) return;
+      bd.busy = ''; bd.progress = ''; bd.autoMsg = '';
+      H.toast((err && err.message) || 'Non riesco a contattare MPC Fill.', null, true); softRender();
+    });
+  }
+  function clearAllMpc() {
+    var list = bd.entries.filter(function (e) { return e.mpc; }); if (!list.length || bd.busy) return;
+    var snaps = list.map(function (e) { return { id: e.id, m: mpcSnap(e) }; });
+    list.forEach(function (e) { clearMpcOn(e); mark(e); });
+    bd.autoMsg = ''; H.render(); resolveAll();
+    undoToast(plural(list.length, 'carta torna', 'carte tornano') + ' alle immagini di Scryfall.', snaps);
+  }
+  /* Le scelte fatte qui (stampa Scryfall o MPC) si possono riportare nel mazzo da cui viene l'elenco. */
+  function saveToDeck() {
+    if (bd.source !== 'deck' || !bd.deckId || !H.saveRows) return;
+    var rows = bd.entries.filter(function (e) { return e.src && e.chg && (!e.custom || e.fromMpc); }).map(function (e) {
+      var r = { side: e.src.side, i: e.src.i, name: e.name, set: String(e.set || '').toUpperCase(), cn: String(e.cn || '') };
+      if (e.mpc) Object.assign(r, { mpc: e.mpc, mdpi: e.mdpi, muo: e.muo, msrc: e.msrc, mnm: e.mnm });
+      return r;
+    });
+    var n = H.saveRows(bd.deckId, rows, 'Stampe salvate nel mazzo «' + bd.deckName + '».');
+    bd.entries.forEach(function (e) { delete e.chg; }); bd.dirty = false; H.render();
+  }
+
+  /* Scheda «MPC Fill» della finestra delle stampe: le stampe della comunità di una sola carta. */
+  function mpcSearch(e) {
+    var m = mpcApi(); if (!m) return;
+    var my = e.id; bd.mpcBusy = true; bd.mpcErr = ''; bd.mpcS = null; H.render();
+    m.search(e.name, { minDpi: 0 }).then(function (s) { return m.more(s, 40); }).then(function (s) {
+      if (bd.picker !== my) return; bd.mpcBusy = false; bd.mpcS = s; H.render();
+    }, function (err) { if (bd.picker !== my) return; bd.mpcBusy = false; bd.mpcErr = (err && err.message) || 'Non riesco a contattare MPC Fill.'; H.render(); });
+  }
+  function mpcMore(e) {
+    var m = mpcApi(), s = bd.mpcS; if (!m || !s || bd.mpcBusy) return;
+    var my = e.id; bd.mpcBusy = true; H.render();
+    m.more(s, 40).then(function () { if (bd.picker !== my) return; bd.mpcBusy = false; H.render(); }, function () { if (bd.picker !== my) return; bd.mpcBusy = false; H.render(); });
+  }
+  function mpcView() {
+    var s = bd.mpcS; if (!s) return [];
+    return s.cards.slice().sort(function (a, b) { return (a.unofficial ? 1 : 0) - (b.unofficial ? 1 : 0) || (b.dpi || 0) - (a.dpi || 0); });
+  }
+  function mpcPickIn(e, i) {
+    var c = mpcView()[i]; if (!c) return;
+    setMpcOn(e, { mpc: c.id, mdpi: c.dpi, muo: c.unofficial ? 1 : 0, msrc: c.src, mnm: c.name });
+    if (e.fromMpc) { e.custom = null; e.fromMpc = false; e.mpcQ = 0; }
+    mark(e);
+    bd.picker = null; bd.pickList = null; bd.mpcS = null; H.render();
+  }
+  function mpcToScryfall(e) {
+    clearMpcOn(e); mark(e);
+    bd.picker = null; bd.pickList = null; bd.mpcS = null; H.render(); resolveAll();
+  }
+  function dpiCls(d) { return d >= 1000 ? 'hi' : d >= 600 ? 'mid' : d >= 300 ? 'ok' : ''; }
+  function mpcTabHtml(e) {
+    if (!mpcApi()) return '<p class="bd-mwait">Le stampe di MPC Fill si cercano solo nell’app per Windows o Android: da una pagina web il sito le blocca.</p>';
+    if (bd.mpcErr) return '<p class="bd-mwait">' + esc(bd.mpcErr) + '</p><div class="btns bd-mfoot"><button class="btn" data-a="bd-mpcgo" data-id="' + e.id + '">Riprova</button></div>';
+    var s = bd.mpcS; if (!s) return '<p class="bd-mwait">Cerco «' + esc(e.name) + '» su MPC Fill…</p>';
+    var view = mpcView();
+    if (!view.length) return '<p class="bd-mwait">Su MPC Fill non c’è nessuna stampa di questa carta.</p>';
+    var left = s.total - s.next;
+    return '<p class="hint bd-phint">Stampe della comunità: in alto la risoluzione. Il bollino rosso segna arte o cornice fatte dai fan. Prima le ufficiali, poi per dpi.</p>' +
+      '<div class="bd-mgrid">' + view.map(function (c, i) {
+        var cur = e.mpc === c.id;
+        return '<button class="bd-mp mpcp' + (cur ? ' on' : '') + (c.unofficial ? ' uo' : '') + '" data-a="bd-mpcpick" data-id="' + e.id + '" data-n="' + i + '" aria-label="' + esc(c.name + ' · ' + (c.dpi || '?') + ' dpi' + (c.unofficial ? ' · non ufficiale' : '')) + '">' +
+          '<span class="bd-mimg mpc"><img src="' + esc(window.CPAMpc.thumbUrl(c.id)) + '" alt="" loading="lazy">' + (cur ? '<i>In uso</i>' : '') +
+          (c.dpi ? '<em class="dpi ' + dpiCls(c.dpi) + '">' + c.dpi + ' dpi</em>' : '') + (c.unofficial ? '<em class="uob">non ufficiale</em>' : '') + '</span>' +
+          '<b>' + esc(c.src || 'MPC Fill') + '</b><small>' + esc(c.name) + '</small></button>';
+      }).join('') + '</div>' +
+      (left > 0 ? '<div class="btns bd-mfoot"><button class="btn" data-a="bd-mpcmore" data-id="' + e.id + '"' + (bd.mpcBusy ? ' disabled' : '') + '>' + (bd.mpcBusy ? 'Carico…' : 'Carica altre (' + left + ')') + '</button></div>' : '');
+  }
+  function autoPanel() {
+    var cands = autoCands(), withMpc = bd.entries.filter(function (e) { return e.mpc; }).length, m = mpcApi(), busy = !!bd.busy;
+    if (!bd.entries.length) return '';
+    var h = '<div class="bd-auto"><p class="bd-auto-t"><b>Arte preferita</b> · Scryfall (scansioni delle carte vere) o MPC Fill (immagini della comunità, fino a 1200 dpi)</p>';
+    if (!m) h += '<p class="hint">Le stampe di MPC Fill si cercano solo nell’app per Windows o Android: da una pagina web il sito le blocca. Qui le carte usano Scryfall.</p>';
+    else {
+      h += '<div class="bd-auto-c"><label class="lbl">Risoluzione minima<select class="select" data-c="bd-amin">' + [[0, 'Qualsiasi'], [300, '300 dpi o più'], [600, '600 dpi o più'], [800, '800 dpi o più'], [1200, '1200 dpi']].map(function (o) {
+        return '<option value="' + o[0] + '"' + (o[0] === bd.autoMin ? ' selected' : '') + '>' + o[1] + '</option>';
+      }).join('') + '</select></label>' + chk('autoOff', 'Solo stampe ufficiali (niente arte dei fan)', bd.autoOff, 'bd-aoff') + '</div>' +
+        '<div class="btns"><button class="btn primary" data-a="bd-auto"' + (busy || !cands.length ? ' disabled' : '') + '>' + (cands.length ? 'Usa MPC Fill per ' + plural(cands.length, 'carta', 'carte') : 'Tutte le carte hanno già una stampa scelta') + '</button>' +
+        (withMpc ? '<button class="btn" data-a="bd-noauto"' + (busy ? ' disabled' : '') + '>Torna a Scryfall per tutte</button>' : '') + '</div>' +
+        '<p class="hint">Sceglie per ogni carta la stampa con più dpi' + (bd.autoOff ? ' tra quelle ufficiali' : '') + '; se non ce n’è una adatta la carta resta su Scryfall. Dopo puoi cambiarle una per una con «Stampa…». Non tocca token, tue immagini e design.</p>';
+    }
+    if (bd.autoMsg) h += '<p class="bd-auto-r" role="status">' + esc(bd.autoMsg) + '</p>';
+    if (bd.source === 'deck' && bd.dirty) h += '<div class="btns"><button class="btn" data-a="bd-save">Salva queste stampe nel mazzo</button><span class="hint">Altrimenti valgono solo per questo PDF.</span></div>';
+    return h + '</div>';
   }
 
   /* ---------- file propri ---------- */
@@ -257,10 +393,12 @@
   function loadMpc() {
     var M = window.CPAMpc, list = M ? mpcPending() : [];
     if (!list.length) return Promise.resolve();
-    var px = M.pxForDpi(bd.mpcDpi), done = 0, bad = 0, i = 0;
+    var done = 0, bad = 0, i = 0;
+    /* non si chiede a Google più risoluzione di quella dell'originale: sarebbe solo un ingrandimento più pesante */
+    function pxOf(e) { return M.pxForDpi(e.mdpi > 0 ? Math.min(bd.mpcDpi, e.mdpi) : bd.mpcDpi); }
     function one() {
       var e = list[i++]; if (!e) return Promise.resolve();
-      return mpcBlob(M.imageUrl(e.mpc, px)).then(function (blob) { return X.fromFile(blob, P.parseJpeg); }).then(function (img) {
+      return mpcBlob(M.imageUrl(e.mpc, pxOf(e))).then(function (blob) { return X.fromFile(blob, P.parseJpeg); }).then(function (img) {
         e.custom = img; e.fromMpc = true; e.mpcQ = bd.mpcDpi; e.mpcFail = false;
       }).catch(function () { e.custom = null; e.fromMpc = false; e.mpcFail = true; bad++; }).then(function () {
         done++; bd.progress = 'Scarico le stampe MPC Fill: ' + done + ' / ' + list.length;
@@ -279,10 +417,10 @@
     var list = bd.entries.filter(function (e) { return inc(e) && e.mpc; });
     if (!list.length) return '';
     var uo = list.filter(function (e) { return e.muo; }).length, q = bd.mpcDpi, n = list.reduce(function (t, e) { return t + e.qty; }, 0);
-    var mbEach = q >= 1200 ? 5 : q >= 600 ? 1.6 : 0.5, est = Math.round(list.length * mbEach);
-    return '<div class="bd-mpc"><label class="lbl">Qualità delle stampe MPC Fill<select class="select" data-c="bd-mpcq">' + [[300, '300 dpi · leggero'], [600, '600 dpi · consigliato'], [1200, '1200 dpi · massimo']].map(function (o) {
+    var mbEach = q >= 1200 ? 5 : q >= 900 ? 3.2 : q >= 600 ? 1.6 : 0.5, est = Math.round(list.length * mbEach);
+    return '<div class="bd-mpc"><label class="lbl">Qualità delle stampe MPC Fill<select class="select" data-c="bd-mpcq">' + [[300, '300 dpi · leggero'], [600, '600 dpi · consigliato'], [900, '900 dpi · alta, a occhio come 1200'], [1200, '1200 dpi · massimo']].map(function (o) {
       return '<option value="' + o[0] + '"' + (o[0] === q ? ' selected' : '') + '>' + o[1] + '</option>';
-    }).join('') + '</select></label><p class="hint">' + plural(list.length, 'carta usa', 'carte usano') + ' una stampa della comunità (' + n + ' copie): l’immagine si scarica da Google a ' + q + ' dpi, con 3 mm di abbondanza già compresi. PDF stimato: circa ' + est + ' MB' + (q >= 1200 && list.length > 25 ? ' — molto pesante, meglio 600 dpi' : '') + '.' +
+    }).join('') + '</select></label><p class="hint">' + plural(list.length, 'carta usa', 'carte usano') + ' una stampa della comunità (' + n + ' copie): l’immagine si scarica da Google a ' + q + ' dpi (o meno, se l’originale ne ha meno), con 3 mm di abbondanza già compresi. PDF stimato: circa ' + est + ' MB' + (q >= 900 && list.length > 25 ? ' — molto pesante, ' + (q >= 1200 ? 'a occhio 900 dpi non si distingue' : 'se la stampante fatica scendi a 600 dpi') : '') + '.' +
       (uo ? ' <b>' + plural(uo, 'stampa è non ufficiale', 'stampe sono non ufficiali') + '</b> (arte o cornice fatte dalla comunità).' : '') + '</p></div>';
   }
 
@@ -415,7 +553,12 @@
     var box = document.getElementById('bd-pv'); if (!box) return;
     box.innerHTML = previewInner(planNow()); drawPreview();
   }
-  function after() { init(); document.body.classList.toggle('bd-lock', bd.picker != null); drawPreview(); }
+  function after() {
+    init(); document.body.classList.toggle('bd-lock', bd.picker != null); drawPreview();
+    /* la guida resta aperta o chiusa anche quando la schermata si ridisegna (il clic arriva prima del cambio) */
+    var gd = document.querySelector('.bd-guide'), sm = gd && gd.querySelector('summary');
+    if (sm) sm.onclick = function () { bd.guideOpen = !gd.open; };
+  }
 
   /* ---------- campi del modulo ---------- */
   function val(k) { var v = bd.opts[k]; return v == null ? '' : v; }
@@ -450,7 +593,7 @@
       '<input class="input bd-q" type="number" min="0" max="99" inputmode="numeric" data-c="bd-qty" data-id="' + e.id + '" value="' + e.qty + '" aria-label="Quantità di ' + esc(e.name) + '">' +
       '<span class="bd-nm"><b>' + esc(e.name) + '</b><small>' + (e.side ? '<span class="tag">sideboard</span>' : '') + (tag ? '<span class="tag">' + esc(tag) + '</span>' : '') + (st ? '<span class="bd-st ' + cls + '">' + esc(st) + '</span>' : '') + '</small></span>' +
       '<span class="bd-acts">' +
-      (e.card && !e.custom && !e.mpc ? '<button class="btn small" data-a="bd-prints" data-id="' + e.id + '" aria-label="Scegli un’altra stampa di ' + esc(e.name) + '">Stampa…</button>' : '') +
+      ((e.card || e.mpc) && !e.custom && !(e.token && e.mpc) ? '<button class="btn small" data-a="bd-prints" data-id="' + e.id + '" aria-label="Scegli un’altra stampa di ' + esc(e.name) + '">Stampa…</button>' : '') +
       (e.token ? '' : '<label class="btn small">' + (e.custom ? 'Cambia' : 'Tua immagine') + '<input type="file" accept="image/*" hidden data-c="bd-file" data-id="' + e.id + '" data-side="front"></label>') +
       (e.custom && !e.token ? '<label class="btn small">' + (e.customBack ? 'Cambia retro' : 'Retro') + '<input type="file" accept="image/*" hidden data-c="bd-file" data-id="' + e.id + '" data-side="back"></label>' : '') +
       (e.token ? '' : '<button class="btn small danger" data-a="bd-del" data-id="' + e.id + '" aria-label="Togli ' + esc(e.name) + '">×</button>') + '</span></div>';
@@ -460,8 +603,11 @@
   /* Finestra per scegliere un'altra stampa: carte grandi e ben leggibili, con collezione, numero e anno. */
   function pickerHtml() {
     var e = bd.picker != null ? entryById(bd.picker) : null; if (!e) return '';
-    var list = bd.pickList, body;
-    if (list === 'load') body = '<p class="bd-mwait">Carico le stampe di ' + esc(e.name) + '…</p>';
+    var list = bd.pickList, body, tabs = '';
+    if (!e.token) tabs = '<div class="lb-tabs bd-mtabs" role="tablist"><button class="btn small' + (bd.pickTab !== 'mpc' ? ' on' : '') + '" role="tab" aria-selected="' + (bd.pickTab !== 'mpc') + '" data-a="bd-ptab" data-v="sf" data-id="' + e.id + '">Scryfall · ufficiali</button>' +
+      '<button class="btn small' + (bd.pickTab === 'mpc' ? ' on' : '') + '" role="tab" aria-selected="' + (bd.pickTab === 'mpc') + '" data-a="bd-ptab" data-v="mpc" data-id="' + e.id + '">MPC Fill · comunità</button></div>';
+    if (bd.pickTab === 'mpc' && !e.token) body = mpcTabHtml(e) + (e.mpc ? '<div class="btns bd-mfoot"><button class="btn" data-a="bd-mpcoff" data-id="' + e.id + '">Usa l’immagine di Scryfall</button></div>' : '');
+    else if (list === 'load') body = '<p class="bd-mwait">Carico le stampe di ' + esc(e.name) + '…</p>';
     else if (!Array.isArray(list) || !list.length) body = '<p class="bd-mwait">Non ho trovato altre stampe di questa carta.</p>';
     else {
       var ps = deckPset();
@@ -471,8 +617,8 @@
         '<div class="bd-mgrid">' + pickGridHtml(e, list) + '</div>';
     }
     return '<div class="bd-modal" data-a="bd-pclose" role="dialog" aria-modal="true" aria-label="Scegli la stampa"><div class="bd-mbox" data-a="bd-keep">' +
-      '<div class="bd-mhead"><div><h2>Scegli la stampa</h2><p>' + esc(e.name) + '<span id="bd-mcount">' + (Array.isArray(list) ? ' · ' + pickCountText(list) : '') + '</span></p></div>' +
-      '<button class="btn" data-a="bd-pclose">Chiudi</button></div>' + body + '</div></div>';
+      '<div class="bd-mhead"><div><h2>Scegli la stampa</h2><p>' + esc(e.name) + '<span id="bd-mcount">' + (bd.pickTab === 'mpc' && !e.token ? (bd.mpcS ? ' · ' + plural(bd.mpcS.total, 'stampa MPC Fill', 'stampe MPC Fill') : '') : Array.isArray(list) ? ' · ' + pickCountText(list) : '') + '</span></p></div>' +
+      '<button class="btn" data-a="bd-pclose">Chiudi</button></div>' + tabs + body + '</div></div>';
   }
 
   function html() {
@@ -489,7 +635,7 @@
     var list = '<section class="panel"><div class="bd-head"><h2>Carte <span class="cnt">' + total() + '</span></h2><div class="bd-opts">' +
       chk('nobasic', 'Escludi le terre base', bd.nobasic, 'bd-top') + chk('tokens', 'Aggiungi i token', bd.tokens, 'bd-top') + '</div></div>' +
       (bd.source === 'deck' ? '<div class="btns"><label class="btn small">Aggiungi tue immagini<input type="file" accept="image/*" multiple hidden data-c="bd-addfiles"></label></div>' : '') +
-      mpcPanel() +
+      autoPanel() + mpcPanel() +
       '<div class="bd-list">' + (rows || '<p class="hint">Nessuna carta: incolla una lista e premi «Leggi la lista».</p>') + '</div></section>';
     if (bd.tokens) {
       list += '<section class="panel" id="bd-tok"><div class="bd-head"><h2>Token <span class="cnt">' + tokTotal() + '</span></h2></div>' +
@@ -508,7 +654,7 @@
       '<p class="hint">Griglia: <b>' + g.cols + ' × ' + g.rows + '</b> (' + g.perPage + ' per foglio) · carta ' + o.cardW + ' × ' + o.cardH + ' mm</p></section>';
 
     var cut = '<section class="panel"><h2>Taglio</h2><div class="bd-grid">' +
-      num('bleed', 'Abbondanza (mm)', '', 'bordo extra attorno alla carta') +
+      num('bleed', 'Abbondanza (mm)', '', 'bordo extra attorno alla carta: 1 mm basta per tagliare a mano, le tipografie di solito ne chiedono 3') +
       sel('fill', 'Colore abbondanza', [['auto', 'Come il bordo della carta'], ['#000000', 'Nero'], ['#ffffff', 'Bianco']]) +
       sel('corners', 'Angoli delle carte', [['keep', 'Arrotondati (come l’immagine)'], ['crop', 'Quadrati: ingrandisce ~3% e ritaglia'], ['black', 'Arrotondati, riempi di nero'], ['white', 'Arrotondati, riempi di bianco']]) +
       sel('guides', 'Guide di taglio', [['crop', 'Segni agli angoli'], ['lines', 'Linee tra le carte'], ['none', 'Nessuna']]) +
@@ -527,7 +673,15 @@
       '</div>' + (o.duplex !== 'none' ? chk('interleave', 'Alterna fronte e retro (stampa fronte-retro automatica)', o.interleave) : '') +
       chk('decklist', 'Aggiungi una pagina con la lista delle carte', o.decklist) +
       '<div class="btns"><button class="btn small" data-a="bd-test">Scarica la pagina di prova</button></div>' +
-      '<p class="hint">Stampa sempre al 100% («dimensioni reali»), mai «adatta alla pagina». La pagina di prova ha un righello e una barra da 100 mm per controllarlo.</p></section>';
+      '<p class="hint">Stampa sempre al 100% («dimensioni reali»), mai «adatta alla pagina». La pagina di prova ha un righello e una barra da 100 mm per controllarlo.</p>' +
+      '<details class="bd-guide"' + (bd.guideOpen ? ' open' : '') + '><summary>Come stampare bene, passo per passo</summary><ol>' +
+      '<li><b>Apri il PDF con Adobe Acrobat Reader</b> (gratis, Windows e Mac). Le anteprime di sistema, soprattutto Anteprima su Mac, a volte ridimensionano la pagina senza dirlo.</li>' +
+      '<li><b>Aggiorna il driver della stampante</b> dal sito del produttore (cerca modello + «driver»). I driver generici spesso nascondono qualità e tipo di carta; su Mac, in Impostazioni › Stampanti e scanner, sotto «Opzioni e forniture» devono comparire le opzioni del produttore.</li>' +
+      '<li>Nella finestra di stampa: <b>formato carta</b> uguale a quello scelto qui (A4 o Letter), <b>dimensioni effettive / 100%</b>, niente «adatta» né «riduci pagine troppo grandi».</li>' +
+      '<li><b>Qualità alta</b> e il <b>tipo di carta</b> giusto (opaca o fotografica): cambia quanto inchiostro mette la stampante.</li>' +
+      '<li>Stampa prima la <b>pagina di prova</b> e misura la barra da 100 mm. Se le carte escono spostate, correggi con «Sposta a destra / in basso».</li>' +
+      '<li>Fronte-retro: prova con un solo foglio e controlla in controluce che fronte e retro combacino; se no, usa «Retro: sposta».</li>' +
+      '</ol></details></section>';
 
     var names = Object.keys(bd.presets).sort();
     var pre = '<section class="panel"><h2>Impostazioni salvate</h2><div class="bd-pre"><input class="input" data-c="bd-pname" placeholder="Nome (es. A4 con taglio a mano)" value="' + esc(bd.presetName) + '"><button class="btn small" data-a="bd-psave">Salva</button></div>' +
@@ -567,6 +721,14 @@
       case 'bd-pclose': closePicker(); break;
       case 'bd-ponly': bd.pickOnly = !bd.pickOnly; paintPicker(); break;
       case 'bd-keep': break;
+      case 'bd-auto': autoMpc(); break;
+      case 'bd-noauto': clearAllMpc(); break;
+      case 'bd-save': saveToDeck(); break;
+      case 'bd-ptab': if (e) { bd.pickTab = el.dataset.v === 'mpc' ? 'mpc' : 'sf'; H.render(); if (bd.pickTab === 'mpc' && !bd.mpcS && !bd.mpcBusy) mpcSearch(e); } break;
+      case 'bd-mpcgo': if (e) mpcSearch(e); break;
+      case 'bd-mpcmore': if (e) mpcMore(e); break;
+      case 'bd-mpcpick': if (e) mpcPickIn(e, parseInt(el.dataset.n, 10)); break;
+      case 'bd-mpcoff': if (e) mpcToScryfall(e); break;
       case 'bd-psave':
         var nm = (bd.presetName || '').trim();
         if (!nm) { H.toast('Dai un nome alle impostazioni per salvarle.'); break; }
@@ -594,7 +756,9 @@
     switch (c) {
       case 'bd-opt': bd.opts[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value; savePrefs(); H.render(); break;
       case 'bd-up': bd.upBleed = el.value; savePrefs(); H.render(); break;
-      case 'bd-mpcq': bd.mpcDpi = [300, 600, 1200].indexOf(parseInt(el.value, 10)) >= 0 ? parseInt(el.value, 10) : 600; savePrefs(); H.render(); break;
+      case 'bd-mpcq': bd.mpcDpi = DPIS.indexOf(parseInt(el.value, 10)) >= 0 ? parseInt(el.value, 10) : 600; savePrefs(); H.render(); break;
+      case 'bd-amin': bd.autoMin = AUTO_MIN.indexOf(parseInt(el.value, 10)) >= 0 ? parseInt(el.value, 10) : 600; savePrefs(); break;
+      case 'bd-aoff': bd.autoOff = !!el.checked; savePrefs(); H.render(); break;
       case 'bd-top': bd[el.dataset.k] = el.checked; savePrefs(); H.render(); if (el.dataset.k === 'tokens' || el.dataset.k === 'nobasic') { bd.tokSig = null; syncTokens(); } break;
       case 'bd-qty': if (e) { var q = parseInt(el.value, 10); e.qty = isFinite(q) && q > 0 ? Math.min(q, 99) : 0; H.render(); if (!e.token) { bd.tokSig = null; syncTokens(); } } break;
       case 'bd-file': if (e && el.files && el.files[0]) ownFile(e, el.files[0], el.dataset.side); break;

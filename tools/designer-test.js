@@ -221,6 +221,7 @@ let bundleBody = null; /* risorse.json incluso nell'app: simulato per non dipend
   /* pacchetto di cornici: scelta automatica dai colori */
   const pack = { app: 'coglio-frames', version: 1, groups: [{ id: 'tst', name: 'Prova' }], frames: ['U', 'C'].map((k, i) => ({ key: k, name: 'Prova ' + k, group: 'tst', ink: 'dark', geo: { art: [56, 116, 631, 463], title: [45, 52, 654, 59], type: [45, 583, 654, 58], box: [55, 646, 634, 313], pt: [568, 920, 140, 81], info: [46, 984], panel: 'rgba(255,255,255,0.9)' },
     png: 'data:image/png;base64,' + [framePng, framePng][i].toString('base64'), pt: 'data:image/png;base64,' + framePng.toString('base64') })) };
+  fs.mkdirSync('/tmp/claude-0/dz', { recursive: true });
   fs.writeFileSync('/tmp/claude-0/dz/pack-test.json', JSON.stringify(pack));
   await page.click('[data-a="dz-back"]'); await page.locator('[data-a="dz-open"]').first().click(); await page.waitForSelector('#dz-cv');
   await page.setInputFiles('[data-c="dz-framefile"]', '/tmp/claude-0/dz/pack-test.json');

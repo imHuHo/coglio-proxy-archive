@@ -1,6 +1,14 @@
 /* Novità per versione, dalla più recente. Si aggiorna a ogni update: la sezione «Codighel! che novità!» in Dati e l'avviso
    alla prima apertura dopo un aggiornamento leggono da qui. Ogni voce: { t: titolo breve, d: spiegazione }. */
 window.CPA_CHANGELOG = [
+  { v: '6.4.0', date: '9 dicembre 2026', title: 'Stampa: arte preferita e MPC Fill per tutto il mazzo', items: [
+    { t: 'MPC Fill per tutte le carte in un colpo', d: 'Nel Builder c\'è il pannello «Arte preferita»: scegli la risoluzione minima e se vuoi solo stampe ufficiali, premi «Usa MPC Fill per N carte» e l\'app sceglie per ognuna la stampa della comunità con più dpi. Se per una carta non ce n\'è una adatta resta su Scryfall. Un pulsante rimette tutte su Scryfall, e si può annullare. Solo nelle app Windows e Android: dal sito web MPC Fill blocca le richieste.' },
+    { t: 'Correggi una carta alla volta', d: '«Stampa…» nel Builder ora ha due schede, Scryfall e MPC Fill: puoi cambiare la stampa scelta in automatico, prendere un\'altra stampa della comunità o tornare all\'immagine di Scryfall.' },
+    { t: 'Salva le stampe nel mazzo', d: 'Se il PDF parte da un mazzo, le stampe cambiate nel Builder (Scryfall o MPC) si possono salvare nel mazzo con «Salva queste stampe nel mazzo». Senza salvare valgono solo per quel PDF.' },
+    { t: 'Qualità 900 dpi', d: 'Tra le qualità MPC c\'è 900 dpi: a occhio come 1200, ma il PDF pesa meno. L\'app non chiede mai più dpi di quelli dell\'immagine originale, così il file non si gonfia per niente.' },
+    { t: 'Guida alla stampa', d: 'Nel pannello Stampa c\'è «Come stampare bene, passo per passo»: Acrobat Reader, driver aggiornato, 100%, qualità e tipo di carta, pagina di prova, fronte-retro. E accanto all\'abbondanza un suggerimento: 1 mm basta per tagliare a mano.' },
+    { t: 'Fix: upgrade e stampe', d: 'Applicando un upgrade incollato senza sigla e numero, le stampe scelte a mano tornavano a quelle base. Ora ogni carta tiene la stampa che aveva nel mazzo; se l\'upgrade ne indica una, vale quella.' }
+  ] },
   { v: '6.3.1', date: '16 novembre 2026', title: 'Fix: stampe dei token', items: [
     { t: 'Token: «Stampa…» ora funziona', d: 'Nel Builder, cambiando la stampa di un token (Treasure, Soldier, Cat…) l\'elenco risultava sempre vuoto: Scryfall nasconde di default i token dalle ricerche. Ora vengono chiesti apposta e vedi solo le stampe dello stesso token (stesso nome, tipo, colori e forza/costituzione). Anche nel dialogo «Cambia stampa» dei mazzi, se una carta non ha altro che versioni «extra» (token, emblemi), si riprova includendole.' },
   ] },

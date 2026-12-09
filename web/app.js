@@ -2885,6 +2885,24 @@
     cmpVersion: UPD.cmp,
     esc: esc, toast: toast, download: download, getDeck: getDeck, ui: ui, render: render, mutate: mutate,
     decks: function () { return state.decks; },
+    /* MPC Fill (null dove non si può usare, cioè nella versione web) */
+    mpc: function () { var m = mpcInst(); return m && m.available() ? m : null; },
+    /* Il builder riporta nel mazzo le stampe scelte: rows = [{ side, i, name, set, cn, mpc, mdpi, muo, msrc, mnm }] (riga i del mazzo o del sideboard). */
+    saveRows: function (deckId, rows, msg) {
+      var n = 0;
+      mutate(msg || 'Stampe salvate nel mazzo.', function () {
+        var d = getDeck(deckId); if (!d) return;
+        rows.forEach(function (r) {
+          var row = (r.side ? d.side || [] : d.cards)[r.i];
+          if (!row || C.keyOf(row.name) !== C.keyOf(r.name) || row.design) return;
+          row.set = r.set || ''; row.cn = r.cn || '';
+          ['mpc', 'mdpi', 'muo', 'msrc', 'mnm'].forEach(function (k) { delete row[k]; });
+          Object.assign(row, C.mpcOf(r)); n++;
+        });
+        if (n) d.updatedAt = Date.now();
+      });
+      render(); return n;
+    },
     available: function () { return !!store && store.kind !== 'claude' && typeof fetch === 'function'; },
     /* artwork (art_crop di Scryfall) del commander di un mazzo, se già conosciuto */
     cmdArt: function (d) { var c = d && d.kind === 'deck' && d.commander ? d.cards.filter(function (x) { return dkIsCmd(d, x); })[0] : null; return c ? IMG.pic(c.name, c.set, c.cn, 'art_crop') || '' : ''; }

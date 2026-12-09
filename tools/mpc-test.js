@@ -104,5 +104,39 @@ const good = req => {
   const re = C.findReusable([{ name: 'Sol Ring', qty: 1 }], [donor], {});
   ok(!re.length || re.every(x => !x.exactRows.length && !x.otherRows.length), 'una stampa MPC non conta come copia reale da riusare');
 
+  /* scelta automatica per tutto l'elenco */
+  {
+    const C1 = (id, dpi, o) => Object.assign({ id, name: 'X', dpi, size: dpi * 1000, lang: 'en', unofficial: false, src: 's' }, o || {});
+    const L = [C1('a', 800), C1('b', 1200, { unofficial: true }), C1('c', 600), C1('d', 1200, { lang: 'it' }), C1('e', 800, { size: 9e9 })];
+    ok(M.best(L, { official: true }).id === 'e', 'best: ufficiale con più dpi, a pari dpi il file più grande, niente lingue diverse');
+    ok(M.best(L, { official: false }).id === 'e', 'best: anche senza filtro le ufficiali vengono prima');
+    ok(M.best([C1('b', 1200, { unofficial: true }), C1('c', 300)], { official: false }).id === 'c', 'best: ufficiale anche con meno dpi');
+    ok(M.best([C1('b', 1200, { unofficial: true })], { official: true }) === null && M.best([C1('b', 1200, { unofficial: true })], {}).id === 'b', 'best: solo non ufficiali → nulla col filtro');
+    ok(M.best(L, { minDpi: 1000, official: true }) === null && M.best([], {}) === null, 'best: risoluzione minima');
+    ok(M.QUALITY.join() === '300,600,900,1200' && M.pxForDpi(900) === 3330, 'qualità 900 dpi');
+
+    const calls = [], names = [];
+    for (let i = 0; i < 45; i++) names.push('Card ' + i);
+    names.push('Card 3', 'Fire // Ice');
+    const http2 = async req => {
+      calls.push(req); const b = req.body ? JSON.parse(req.body) : null, u = new URL(req.url);
+      if (u.pathname === '/2/sources/') return { status: 200, text: JSON.stringify({ results: { 1: { pk: 1 } } }) };
+      if (u.pathname === '/2/editorSearch/') { const r = {}; b.queries.forEach(q => { r[q.query] = { CARD: q.query === 'card 7' ? [] : Array.from({ length: 30 }, (_, k) => q.query + '#' + k) }; }); return { status: 200, text: JSON.stringify({ results: r }) }; }
+      if (u.pathname === '/2/cards/') { const r = {}; b.cardIdentifiers.forEach(id => { r[id] = { identifier: id, name: id, dpi: 300 + (parseInt(id.split('#')[1], 10) * 37) % 900, tags: [], language: 'EN', size: 1 }; }); return { status: 200, text: JSON.stringify({ results: r }) }; }
+      return { status: 404, text: '' };
+    };
+    const store = {}, cache = { get: k => store[k], set: (k, v) => { store[k] = v; } };
+    const m2 = M.create({ http: http2, cache, gap: 0 }), prog = [];
+    const out = await m2.searchMany(names, { minDpi: 600, top: 5 }, p => prog.push(p));
+    const es = calls.filter(c => c.url.endsWith('/editorSearch/')), cd = calls.filter(c => c.url.endsWith('/cards/'));
+    ok(es.length === 3 && JSON.parse(es[0].body).queries.length === 20 && JSON.parse(es[2].body).queries.length === 6, 'searchMany: ricerche a gruppi di 20 (46 nomi diversi → 3 richieste)');
+    ok(JSON.parse(es[0].body).searchSettings.filterSettings.minimumDPI === 600, 'searchMany: filtro dpi passato al server');
+    ok(Object.keys(out).length === 46 && out['fire'].length === 5 && out['card 7'].length === 0, 'searchMany: chiavi per nome (doppie facce con la prima), top 5');
+    ok(cd.length === 3 && cd.every(c => JSON.parse(c.body).cardIdentifiers.length <= 75), 'searchMany: dettagli a blocchi di 75 (225 carte → 3 richieste)');
+    ok(prog.length && prog[prog.length - 1].done === prog[prog.length - 1].total && prog[prog.length - 1].total === 6, 'searchMany: avanzamento fino alla fine');
+    const n0 = calls.length; await m2.searchMany(['Card 1', 'Card 2'], { minDpi: 600, top: 5 });
+    ok(calls.length === n0, 'searchMany: seconda volta tutto dalla cache');
+  }
+
   console.log('mpc-test: ' + n + ' controlli ok');
 })().catch(e => { console.error(e); process.exit(1); });
