@@ -7,7 +7,7 @@ const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const M = require(path.join(__dirname, '..', 'web', 'mpc.js'));
 
 function args(argv) {
-  const o = { out: path.join(__dirname, '..', 'web', 'data', 'mpc-index.json'), names: '', top: 6, limit: 0, gap: 250, chunk: 200 };
+  const o = { out: path.join(__dirname, '..', 'web', 'data', 'mpc-index.json'), names: '', top: 6, limit: 0, gap: 600, chunk: 100 };
   for (let i = 2; i < argv.length; i++) {
     const k = argv[i].replace(/^--/, ''), v = argv[i + 1];
     if (k in o && v !== undefined) { o[k] = typeof o[k] === 'number' ? Number(v) : v; i++; }
@@ -68,8 +68,10 @@ async function main() {
     } catch (e) {
       bad++;
       console.error('Errore (' + (e.code || '?') + '): ' + e.message);
-      if (bad >= 4) { console.error('Troppi errori di fila: mi fermo. Il lavoro fatto è in ' + part + ': rilancia per riprendere.'); process.exit(2); }
-      await new Promise(r => setTimeout(r, 15000 * bad));
+      /* «rallenta»: si aspetta di piu' a ogni tentativo (fino a 20 volte); altri errori: 4 tentativi e basta */
+      const limit = e.code === 'rate' ? 20 : 4;
+      if (bad >= limit) { console.error('Troppi errori di fila: mi fermo. Il lavoro fatto è in ' + part + ': rilancia per riprendere.'); process.exit(2); }
+      await new Promise(r => setTimeout(r, e.code === 'rate' ? Math.min(60000 * bad, 300000) : 15000 * bad));
       i -= o.chunk;
     }
   }
