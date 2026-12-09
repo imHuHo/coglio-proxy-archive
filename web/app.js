@@ -762,7 +762,7 @@
   /* Dato nome e collezione, l'immagine si ricava da api.scryfall.com. Le richieste partono a lotti (fino a 75
      carte) solo per le righe che si vedono, con una pausa fra una chiamata e l'altra come chiede Scryfall.
      L'indirizzo trovato resta salvato sul dispositivo, quindi ogni carta si cerca una volta sola. */
-  /* ---------- MPC Fill: stampe della comunità (fino a 1200 dpi), solo nelle app Windows e Android ---------- */
+  /* ---------- MPC Fill: stampe della comunità (fino a 1200 dpi): ricerca dal vivo nelle app Windows e Android, indice statico sul web ---------- */
   var MPCM = window.CPAMpc || null, MPCI = null;
   function mpcHttp() {
     var cap = window.Capacitor, nat = cap && cap.Plugins && cap.Plugins.CapacitorHttp;
@@ -795,7 +795,14 @@
   }
   function mpcInst() {
     if (!MPCM) return null;
-    if (!MPCI) MPCI = MPCM.create({ http: mpcHttp(), cache: mpcCache(), gap: window.CPA_API_GAP != null ? window.CPA_API_GAP : 150 });
+    if (!MPCI) {
+      var h = mpcHttp();
+      /* nel browser mpcfill.com non risponde: si usa l'indice statico del sito (data/mpc-index.json) */
+      MPCI = h ? MPCM.create({ http: h, cache: mpcCache(), gap: window.CPA_API_GAP != null ? window.CPA_API_GAP : 150 })
+        : MPCM.createIndex({ load: function () {
+          return fetch('data/mpc-index.json', { cache: 'default' }).then(function (r) { if (!r.ok) throw new Error('index ' + r.status); return r.json(); });
+        } });
+    }
     return MPCI;
   }
   function mpcOn() { var m = mpcInst(); return !!(m && m.available()); }

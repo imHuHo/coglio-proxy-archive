@@ -219,8 +219,70 @@
     return { available: available, search: search, more: more, searchMany: searchMany, sources: getSources, PAGE: PAGE };
   }
 
+  /* ----- Indice offline (versione web) -----
+   * Dal browser mpcfill.com non risponde (CORS), quindi il sito pubblica una copia ridotta del catalogo:
+   * per ogni nome di carta le stampe migliori, in un file statico (data/mpc-index.json, creato da tools/mpc-crawl.js).
+   * Stessa interfaccia di create(): il resto dell'app non deve sapere da dove arrivano le stampe.
+   * Formato: { v:1, t:'AAAA-MM-GG', src:[nomi archivi], c:{ 'sol ring': [[id, dpi, KB, flags, indiceArchivio, 'SET NUM', 'Tag, Tag'], ...] } }
+   * flags: 1 = non ufficiale. Le righe sono gia' ordinate: ufficiali prima, poi piu' dpi. */
+  function packCard(c) {
+    return [c.id, c.dpi || 0, Math.round((c.size || 0) / 1024), c.unofficial ? 1 : 0, 0, c.hint || '', (c.variant || []).join(', ')];
+  }
+  function unpackCard(row, q, src) {
+    var v = row[6] ? String(row[6]).split(/\s*,\s*/) : [], un = (row[3] & 1) === 1;
+    return {
+      id: String(row[0]), name: q, dpi: row[1] || 0, size: (row[2] || 0) * 1024, ext: '', src: String(src[row[4]] || ''), srcType: '', lang: 'en',
+      tags: v.concat(un ? ['Custom'] : []), unofficial: un, custom: un ? ['Custom'] : [], variant: v, tagged: v.length > 0 || un, hint: String(row[5] || ''), date: ''
+    };
+  }
+  function createIndex(opt) {
+    opt = opt || {};
+    var load = opt.load, idx = null, pending = null;
+    function err(code, msg) { var e = new Error(msg); e.code = code; return e; }
+    function get() {
+      if (idx) return Promise.resolve(idx);
+      if (!pending) pending = Promise.resolve().then(function () { return load(); }).then(function (j) {
+        if (!j || j.v !== 1 || !j.c || typeof j.c !== 'object') throw err('index', 'L’indice delle stampe MPC non è leggibile.');
+        idx = j; return j;
+      }).catch(function (e) {
+        pending = null;
+        throw e && e.code ? e : err('index', 'L’indice delle stampe MPC non è ancora disponibile: riprova più tardi.');
+      });
+      return pending;
+    }
+    function list(j, q, minDpi) {
+      return (j.c[q] || []).filter(function (r) { return (r[1] || 0) >= minDpi; }).map(function (r) { return unpackCard(r, q, j.src || []); });
+    }
+    function search(name, o) {
+      var q = queryName(name), minDpi = Math.max(0, parseInt(o && o.minDpi, 10) || 0);
+      if (!q) return Promise.reject(err('empty', 'Nessun nome da cercare.'));
+      return get().then(function (j) {
+        var cards = list(j, q, minDpi), by = {};
+        cards.forEach(function (c) { by[c.id] = c; });
+        return { name: name, q: q, minDpi: minDpi, ids: cards.map(function (c) { return c.id; }), total: cards.length, cards: [], next: 0, pool: by };
+      });
+    }
+    function more(s, n) {
+      var take = s.ids.slice(s.next, s.next + Math.max(1, Math.min(n || PAGE, PAGE)));
+      take.forEach(function (id) { if (s.pool[id]) s.cards.push(s.pool[id]); });
+      s.next += take.length;
+      return Promise.resolve(s);
+    }
+    function searchMany(names, o, onProgress) {
+      o = o || {};
+      var minDpi = Math.max(0, parseInt(o.minDpi, 10) || 0), top = Math.max(1, parseInt(o.top, 10) || 20);
+      return get().then(function (j) {
+        var out = {};
+        (names || []).forEach(function (n) { var q = queryName(n); if (q && !out[q]) out[q] = list(j, q, minDpi).slice(0, top); });
+        if (onProgress) onProgress({ done: 1, total: 1 });
+        return out;
+      });
+    }
+    return { available: function () { return true; }, offline: true, search: search, more: more, searchMany: searchMany, sources: function () { return Promise.resolve([]); }, stamp: function () { return idx ? idx.t || '' : ''; }, PAGE: PAGE };
+  }
+
   return {
-    create: create, best: best, parseCard: parseCard, classify: classify, setHint: setHint, queryName: queryName,
+    create: create, createIndex: createIndex, packCard: packCard, unpackCard: unpackCard, best: best, parseCard: parseCard, classify: classify, setHint: setHint, queryName: queryName,
     imageUrl: imageUrl, thumbUrl: thumbUrl, viewUrl: viewUrl, pxForDpi: pxForDpi, mb: mb, QUALITY: QUALITY, BLEED_MM: BLEED_MM, BASE: BASE
   };
 });

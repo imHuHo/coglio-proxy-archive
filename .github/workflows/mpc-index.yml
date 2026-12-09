@@ -1,0 +1,51 @@
+# Aggiorna l'indice delle stampe MPC Fill usato dalla versione web (web/data/mpc-index.json).
+# Avvio manuale: scheda Actions > "Indice MPC" > Run workflow. Dura un po' (qualche decina di minuti): scarica il catalogo di MPC Fill
+# per tutti i nomi di carta di Scryfall e salva le stampe migliori. A fine lavoro il file viene salvato nel repository e la pagina si aggiorna da sola.
+# Se MPC Fill blocca la richiesta (protezione anti-bot) il lavoro si ferma e conserva quanto fatto: rilancia per riprendere.
+name: Indice MPC
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: 'Solo i primi N nomi (prova veloce). Vuoto = tutti.'
+        required: false
+        default: ''
+permissions:
+  contents: write
+concurrency:
+  group: mpc-index
+  cancel-in-progress: false
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Ripristina il lavoro già fatto
+        uses: actions/cache/restore@v4
+        with:
+          path: web/data/mpc-index.json.partial
+          key: mpc-partial-${{ github.run_id }}
+          restore-keys: mpc-partial-
+      - name: Cerca le stampe
+        run: node tools/mpc-crawl.js ${{ inputs.limit != '' && format('--limit {0}', inputs.limit) || '' }}
+      - name: Conserva il lavoro fatto
+        if: ${{ always() }}
+        uses: actions/cache/save@v4
+        with:
+          path: web/data/mpc-index.json.partial
+          key: mpc-partial-${{ github.run_id }}
+      - name: Salva l'indice
+        if: ${{ inputs.limit == '' }}
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add web/data/mpc-index.json
+          git diff --cached --quiet || { git commit -m "Indice MPC aggiornato"; git pull --rebase origin main; git push; }
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.limit != '' }}
+        with:
+          name: mpc-index-prova
+          path: web/data/mpc-index.json

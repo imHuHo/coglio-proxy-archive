@@ -191,17 +191,39 @@ const CARDS = [
   ok(await page.$eval('.bd-guide', e => e.open), 'la guida resta aperta quando la pagina si ridisegna');
   if (SHOTS) { await page.click('#toast [data-a="toast-close"]').catch(() => {}); await page.locator('.bd-guide').scrollIntoViewIfNeeded(); await page.locator('.bd-guide').locator('xpath=..').screenshot({ path: SHOTS + '/auto-guide.png' }); }
 
-  /* versione web (niente app): MPC non disponibile, lo si dice */
+  /* versione web (niente app): le stampe arrivano dall'indice statico del sito */
   const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } }); const p2 = await ctx2.newPage();
   await ctx2.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
-  await ctx2.route('https://api.scryfall.com/**', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify({ data: [], not_found: [] }) }));
+  await ctx2.route('https://api.scryfall.com/**', r => {
+    const h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: h });
+    const ids = JSON.parse(r.request().postData() || '{"identifiers":[]}').identifiers;
+    return r.fulfill({ status: 200, contentType: 'application/json', headers: h, body: JSON.stringify({ data: ids.map(i => scry(i.name || 'Sol Ring', i.set, i.collector_number)), not_found: [] }) });
+  });
+  await ctx2.route('https://cards.scryfall.io/**', r => r.fulfill({ status: 200, contentType: 'image/jpeg', body: JPG, headers: { 'access-control-allow-origin': '*' } }));
+  await ctx2.route('https://lh4.googleusercontent.com/**', r => r.fulfill({ status: 200, contentType: 'image/jpeg', body: JPG, headers: { 'access-control-allow-origin': '*' } }));
+  const IDX = { v: 1, t: '2026-12-09', src: ['Chilli', 'Fan'], c: {
+    'sol ring': [['IDX_SOL1', 1200, 8000, 0, 0, '2XM 354', ''], ['IDX_SOL2', 600, 2000, 0, 0, '', 'Borderless']],
+    'anger': [['IDX_ANG1', 800, 3000, 0, 0, '', ''], ['IDX_ANG2', 1200, 9000, 1, 1, '', '']] } };
+  let idxMode = 404, idxHits = 0;
+  await ctx2.route('**/data/mpc-index.json', r => { idxHits++; return idxMode === 404 ? r.fulfill({ status: 404, body: 'no' }) : r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(IDX) }); });
   await p2.goto(base); await p2.waitForSelector('.shell');
   await p2.locator('[data-a="nav"][data-v="builder"]:visible').first().click();
   await p2.fill('[data-c="bd-text"]', '1 Sol Ring\n1 Anger'); await p2.click('[data-a="bd-read"]');
   await p2.waitForSelector('.bd-auto');
   if (SHOTS) await p2.click('#toast [data-a="toast-close"]').catch(() => {});
-  if (SHOTS) await p2.locator('.bd-auto').screenshot({ path: SHOTS + '/auto-web-mob.png' });
-  ok(/si cercano solo nell’app per Windows o Android/.test(await p2.textContent('.bd-auto')) && await p2.locator('[data-a="bd-auto"]').count() === 0, 'web: avviso al posto del pulsante');
+  ok(await p2.locator('[data-a="bd-auto"]').count() === 1 && !/solo nell’app per Windows o Android/.test(await p2.textContent('.bd-auto')), 'web: il pulsante MPC Fill c’è anche senza app');
+  await p2.click('[data-a="bd-auto"]'); await p2.waitForSelector('.bd-auto-r');
+  ok(/indice/i.test(await p2.textContent('.bd-auto-r')) && await p2.locator('.bd-row .bd-st', { hasText: 'MPC' }).count() === 0, 'indice non ancora pubblicato: messaggio chiaro, nessuna carta toccata');
+  idxMode = 200;
+  await p2.click('[data-a="bd-auto"]'); await p2.waitForFunction(() => /ora usano una stampa MPC Fill/.test((document.querySelector('.bd-auto-r') || {}).textContent || ''));
+  ok(/2 carte ora usano una stampa MPC Fill/.test(await p2.textContent('.bd-auto-r')), 'web con indice: 2 carte su MPC Fill: ' + await p2.textContent('.bd-auto-r'));
+  ok(await p2.locator('.bd-row', { hasText: 'Sol Ring' }).locator('.bd-st', { hasText: 'MPC Fill · 1200 dpi' }).count() === 1 && await p2.locator('.bd-row', { hasText: 'Anger' }).locator('.bd-st', { hasText: 'MPC Fill · 800 dpi' }).count() === 1, 'scelte le ufficiali con più dpi dall’indice (la non ufficiale da 1200 resta fuori)');
+  await p2.locator('.bd-row', { hasText: 'Anger' }).locator('[data-a="bd-prints"]').click();
+  await p2.waitForSelector('.bd-mp.mpcp');
+  ok(await p2.locator('.bd-mp.mpcp').count() === 2 && /Versione web/.test(await p2.textContent('.bd-modal, .modal, body')) && (await p2.$$eval('.bd-mp.mpcp img', i => i.map(x => x.src))).every(u => /lh4\.googleusercontent\.com\/d\/IDX_ANG/.test(u)), 'scheda MPC Fill dal vivo: stampe dell’indice, miniature da Google, avviso «versione web»');
+  if (SHOTS) await p2.screenshot({ path: SHOTS + '/auto-web-mob.png' });
+  ok(idxHits === 2, 'l’indice si scarica una volta dopo il successo (' + idxHits + ' richieste in tutto)');
   await ctx2.close();
 
   ok(errors.length === 0, 'nessun errore in pagina: ' + errors.join(' | '));

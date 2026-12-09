@@ -260,8 +260,9 @@
       if (got) undoToast(plural(got, 'stampa MPC Fill scelta', 'stampe MPC Fill scelte') + ' in automatico.', snaps);
     }, function (err) {
       if (my !== runId) return;
-      bd.busy = ''; bd.progress = ''; bd.autoMsg = '';
-      H.toast((err && err.message) || 'Non riesco a contattare MPC Fill.', null, true); softRender();
+      var msg = (err && err.message) || 'Non riesco a contattare MPC Fill.';
+      bd.busy = ''; bd.progress = ''; bd.autoMsg = msg;
+      H.toast(msg, null, true); softRender();
     });
   }
   function clearAllMpc() {
@@ -319,7 +320,7 @@
     var view = mpcView();
     if (!view.length) return '<p class="bd-mwait">Su MPC Fill non c’è nessuna stampa di questa carta.</p>';
     var left = s.total - s.next;
-    return '<p class="hint bd-phint">Stampe della comunità: in alto la risoluzione. Il bollino rosso segna arte o cornice fatte dai fan. Prima le ufficiali, poi per dpi.</p>' +
+    return (mpcApi().offline ? '<p class="hint bd-phint">Versione web: qui compaiono le stampe migliori di ogni carta (indice del sito). L’elenco completo si cerca nell’app per Windows o Android.</p>' : '') + '<p class="hint bd-phint">Stampe della comunità: in alto la risoluzione. Il bollino rosso segna arte o cornice fatte dai fan. Prima le ufficiali, poi per dpi.</p>' +
       '<div class="bd-mgrid">' + view.map(function (c, i) {
         var cur = e.mpc === c.id;
         return '<button class="bd-mp mpcp' + (cur ? ' on' : '') + (c.unofficial ? ' uo' : '') + '" data-a="bd-mpcpick" data-id="' + e.id + '" data-n="' + i + '" aria-label="' + esc(c.name + ' · ' + (c.dpi || '?') + ' dpi' + (c.unofficial ? ' · non ufficiale' : '')) + '">' +

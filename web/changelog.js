@@ -1,6 +1,11 @@
 /* Novità per versione, dalla più recente. Si aggiorna a ogni update: la sezione «Codighel! che novità!» in Dati e l'avviso
    alla prima apertura dopo un aggiornamento leggono da qui. Ogni voce: { t: titolo breve, d: spiegazione }. */
 window.CPA_CHANGELOG = [
+  { v: '6.5.0', date: '9 dicembre 2026', title: 'MPC Fill anche sul web', items: [
+    { t: 'Stampe MPC Fill nella versione web', d: 'Prima le stampe della comunità (fino a 1200 dpi) si cercavano solo nell\'app per Windows e Android, perché dal browser mpcfill.com le blocca. Ora il sito pubblica una copia ridotta del catalogo (le stampe migliori di ogni carta) e il Builder, «Arte preferita» e «Cambia stampa» funzionano anche da web, senza installare nulla.' },
+    { t: 'Dove sta la differenza', d: 'Sul web vedi le stampe migliori per carta (ufficiali prima, poi per dpi); l\'elenco completo e sempre aggiornato resta nell\'app, che cerca direttamente su MPC Fill. Le immagini arrivano comunque da Google Drive a qualsiasi risoluzione.' },
+    { t: 'Se compare «indice non disponibile»', d: 'Il catalogo si aggiorna dalla scheda Actions di GitHub («Indice MPC»); finché non è stato generato la versione web usa Scryfall come prima.' }
+  ] },
   { v: '6.4.0', date: '9 dicembre 2026', title: 'Stampa: arte preferita e MPC Fill per tutto il mazzo', items: [
     { t: 'MPC Fill per tutte le carte in un colpo', d: 'Nel Builder c\'è il pannello «Arte preferita»: scegli la risoluzione minima e se vuoi solo stampe ufficiali, premi «Usa MPC Fill per N carte» e l\'app sceglie per ognuna la stampa della comunità con più dpi. Se per una carta non ce n\'è una adatta resta su Scryfall. Un pulsante rimette tutte su Scryfall, e si può annullare. Solo nelle app Windows e Android: dal sito web MPC Fill blocca le richieste.' },
     { t: 'Correggi una carta alla volta', d: '«Stampa…» nel Builder ora ha due schede, Scryfall e MPC Fill: puoi cambiare la stampa scelta in automatico, prendere un\'altra stampa della comunità o tornare all\'immagine di Scryfall.' },

@@ -138,5 +138,36 @@ const good = req => {
     ok(calls.length === n0, 'searchMany: seconda volta tutto dalla cache');
   }
 
+  /* ----- indice offline (web) ----- */
+  {
+    const idx = { v: 1, t: '2026-12-09', src: ['Chilli', 'Nova'], c: {
+      'sol ring': [['A1', 1200, 8000, 0, 0, '2XM 354', 'Borderless'], ['A2', 600, 2000, 0, 1, '', ''], ['A3', 1200, 9000, 1, 1, '', '']],
+      'fire': [['F1', 300, 500, 0, 0, '', '']]
+    } };
+    let loads = 0;
+    const ix = M.createIndex({ load: () => { loads++; return Promise.resolve(idx); } });
+    ok(ix.available() && ix.offline, 'indice: sempre disponibile e segnato offline');
+    const s1 = await ix.search('Sol Ring');
+    ok(s1.total === 3 && s1.ids.join() === 'A1,A2,A3' && s1.cards.length === 0, 'indice: ricerca per nome (id, nessuna carta ancora)');
+    await ix.more(s1, 2); ok(s1.cards.length === 2 && s1.next === 2 && s1.cards[0].src === 'Chilli' && s1.cards[1].src === 'Nova', 'indice: more() a pagine, archivio dal numero');
+    await ix.more(s1, 75); ok(s1.cards.length === 3 && s1.cards[2].unofficial === true && s1.cards[0].variant[0] === 'Borderless' && s1.cards[0].hint === '2XM 354', 'indice: non ufficiale e tag ricostruiti');
+    const s2 = await ix.search('sol ring', { minDpi: 1000 }); ok(s2.ids.join() === 'A1,A3', 'indice: filtro dpi');
+    ok((await ix.search('Delver of Secrets // Insectile Aberration')).total === 0, 'indice: nome sconosciuto = nessuna stampa (e due facce → prima faccia)');
+    const many = await ix.searchMany(['Sol Ring', 'FIRE', 'Nulla'], { minDpi: 0, top: 2 }, () => {});
+    ok(many['sol ring'].length === 2 && many['fire'][0].id === 'F1' && many['nulla'].length === 0 && many['sol ring'][0].lang === 'en', 'indice: searchMany');
+    ok(M.best(many['sol ring'], { minDpi: 600, official: true }).id === 'A1', 'indice: best() lavora sulle carte dell’indice');
+    ok(loads === 1 && ix.stamp() === '2026-12-09', 'indice: scaricato una volta sola');
+    const bad = M.createIndex({ load: () => Promise.reject(new Error('404')) });
+    await bad.search('Sol Ring').then(() => ok(false), e => ok(e.code === 'index' && /indice/i.test(e.message), 'indice assente: errore chiaro'));
+    const weird = M.createIndex({ load: () => Promise.resolve({ v: 9 }) });
+    await weird.searchMany(['x'], {}).then(() => ok(false), e => ok(e.code === 'index', 'indice di versione sconosciuta: errore'));
+    /* impacchettamento fatto dal crawler */
+    const pc2 = M.parseCard({ identifier: 'Z9', name: 'Sol Ring (CMD 263)', dpi: 800, size: 3 * 1048576, sourceName: 'Chilli', tags: ['Borderless'], language: 'EN' });
+    const row = M.packCard(pc2);
+    ok(row[0] === 'Z9' && row[1] === 800 && row[2] === 3072 && row[3] === 0 && row[5] === 'CMD 263' && row[6] === 'Borderless', 'packCard');
+    const back = M.unpackCard(row, 'sol ring', ['Chilli']);
+    ok(back.id === 'Z9' && back.dpi === 800 && back.src === 'Chilli' && back.variant[0] === 'Borderless' && !back.unofficial, 'unpackCard = packCard al contrario');
+  }
+
   console.log('mpc-test: ' + n + ' controlli ok');
 })().catch(e => { console.error(e); process.exit(1); });
